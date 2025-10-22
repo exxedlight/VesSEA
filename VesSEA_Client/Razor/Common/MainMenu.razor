@@ -1,0 +1,41 @@
+﻿@using VesSEA_Client.RazorData
+@inject LayoutStates layoutStates
+
+
+@code {
+    bool isMenuVisible = false;
+
+    private void MainMenuVisibleChange(MouseEventArgs args)
+    {
+        isMenuVisible = !isMenuVisible;
+    }
+
+    private void ChangeContentToAds(MouseEventArgs args)
+    {
+        layoutStates.contentArea = ContentArea.ADS;
+        layoutStates.NotifyStateChanged();
+    }
+    private void ChangeContentToCrypt(MouseEventArgs args)
+    {
+        layoutStates.contentArea = ContentArea.Encryption;
+        layoutStates.NotifyStateChanged();
+    }
+}
+
+
+
+@if (!isMenuVisible)
+{
+    <button id="show-main-menu-button" @onclick="MainMenuVisibleChange">
+        <img src="icons/menu.png"/>
+    </button>
+}
+else
+{
+    <div class="container" id="main-menu">
+        <button class="menu-button" @onclick="ChangeContentToAds">ADS</button>
+        <button class="menu-button" @onclick="ChangeContentToCrypt">Crypt</button>
+
+        <button class="close-button" @onclick="MainMenuVisibleChange">✖</button>
+    </div>
+}

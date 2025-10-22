@@ -1,0 +1,95 @@
+.ads-scope{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+}
+
+.ads-header {
+    width: calc(100% - 70px);
+    height: 45px;
+    text-align: left;
+    font-weight: bold;
+    font-style: italic;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 5px rgba(238, 130, 238, 0.611);
+    margin-left: 70px;
+    padding-left: 15px;
+    border-radius: 20px;
+    background: linear-gradient(to right, rgba(255,255,255,.1), transparent);
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    font-size: 3em;
+    overflow: hidden;
+    align-self: flex-start;
+}
+
+.ads-wrapper{
+    background-color: rgba(0, 0, 0, 0.1);
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    padding: 10px;
+    position: relative;
+
+    padding-top: 60px;
+}
+
+.hider-opener,
+.watcher-opener{
+    position: absolute;
+    top: 10px;
+
+    button{
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 150px;
+        padding: 3px 10px;
+        border-right: none;
+        border-bottom: none;
+        background: linear-gradient(to right bottom, rgb(62, 100, 62), transparent);
+        border-color: transparent;
+
+        img{
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgb(131, 78, 119);
+            padding: 2px;
+            border-radius: 100%;
+            filter: invert(.8);
+        }
+
+        &:hover{
+            font-size: 1.05em;
+            border-color: violet;
+            padding-right: 20px;
+            img{
+                filter: invert();
+            }
+        }
+    }
+}
+
+.hider-opener{
+    left: 10px;
+}
+.watcher-opener{
+    right: 10px;
+}
+
+.content{
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    padding: 15px;
+    border: 2px solid rgb(122, 76, 95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}

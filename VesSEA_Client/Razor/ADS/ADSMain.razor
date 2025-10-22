@@ -1,0 +1,52 @@
+﻿<div class="ads-scope">
+
+    <h1 class="ads-header">ADS</h1>
+
+
+    <div class="ads-wrapper">
+
+        <div class="hider-opener">
+            <button @onclick="ShowHider">Hider <img src="/icons/down.png" /></button>
+        </div>
+
+        <div class="watcher-opener">
+            <button @onclick="ShowWatcher">Watcher <img src="/icons/down.png"/></button>
+        </div>
+
+
+        <div class="content">
+            @if(isHiderSectionVisible){
+                <VesSEA_Client.Razor.ADS.Hider.Hider/>
+            }
+            @if(isWatchSectionVisible){
+                <VesSEA_Client.Razor.ADS.Watcher.Watcher/>
+            }
+        </div>
+    </div>
+
+
+
+
+</div>
+
+
+@code {
+    string adsPrimaryPath = "";
+    string selectedPathOption = "file";
+
+    bool isHiderSectionVisible = true;
+    bool isWatchSectionVisible = false;
+
+    
+
+    private void ShowHider(MouseEventArgs args){
+        isHiderSectionVisible = !isHiderSectionVisible;
+        if(isWatchSectionVisible) isWatchSectionVisible = false;
+    }
+    
+    private void ShowWatcher(MouseEventArgs args){
+        isWatchSectionVisible = !isWatchSectionVisible;
+        if(isHiderSectionVisible) isHiderSectionVisible = false;
+    }
+    
+}

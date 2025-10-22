@@ -1,0 +1,106 @@
+﻿<h2>FILES HIDER</h2>
+<div class="hider-container">
+    
+    <div class="main-picker">
+    
+        <div class="row">
+            <label>Hider target</label>
+            <select @bind="TargetElementType">
+                <option value="@hideTargetType.file">File</option>
+                <option value="@hideTargetType.dir">Dir</option>
+            </select>
+            <button class="pick-button" @onclick="@(e => PickAdsPath(e, _targetElementType, result => _adsHidingTargetPath = result))">Pick</button>
+        </div>
+
+        <input @bind="_adsHidingTargetPath" readonly />
+
+    </div>
+
+
+    <div class="file-hider">
+        <div class="row">
+            <label class="description-label">Path to hide in</label>
+            <select @bind="HideDestinationElementType">
+                <option value="@hideTargetType.file">File</option>
+                <option value="@hideTargetType.dir">Dir</option>
+            </select>
+            <button class="pick-button" @onclick="@(e => PickAdsPath(e, _hideDestinationElementType, result => _adsDestinationPath = result))">Pick</button>
+        </div>
+        <div class="row">
+            <input id="pathToHidingInput" @bind="_adsDestinationPath"/>
+            <p>:</p>
+            <input id="adsNameInput" @bind="_adsName" />
+        </div>
+    </div>
+
+    <label>Log:</label>
+    <textarea class="log-textarea"></textarea>
+
+    <button class="apply-button">Apply</button>
+
+</div>
+
+@code {
+    enum hideTargetType{
+        file,
+        dir
+    }
+    hideTargetType _targetElementType = hideTargetType.file;
+    hideTargetType TargetElementType {
+        get => _targetElementType;
+        set {
+            if(_targetElementType != value){
+                _targetElementType = value;
+                _adsHidingTargetPath = "";
+            }
+        }
+    }
+
+    hideTargetType _hideDestinationElementType = hideTargetType.file;
+    hideTargetType HideDestinationElementType {
+        get => _hideDestinationElementType;
+        set {
+            if(_hideDestinationElementType != value){
+                _hideDestinationElementType = value;
+                _adsDestinationPath = "";
+            }
+        }
+    }
+
+    string _adsHidingTargetPath = "";
+    string _adsDestinationPath = "";
+    string _adsName = "";
+
+
+    private void PickAdsPath(MouseEventArgs args, hideTargetType checkType, Action<string> setResult)
+    {
+
+        if (checkType == hideTargetType.file)
+        {
+            using (OpenFileDialog fileDialog = new OpenFileDialog())
+            {
+                fileDialog.Filter = "All Files (*.*)|*.*";
+                fileDialog.ValidateNames = true;
+                fileDialog.CheckFileExists = true;
+                fileDialog.CheckPathExists = true;
+                fileDialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+                if (fileDialog.ShowDialog() != DialogResult.OK) return;
+
+                setResult(fileDialog.FileName);
+            }
+        }
+        if (checkType == hideTargetType.dir)
+        {
+            using (FolderBrowserDialog folderDialog = new FolderBrowserDialog())
+            {
+                folderDialog.SelectedPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+                if (folderDialog.ShowDialog() != DialogResult.OK) return;
+
+                setResult(folderDialog.SelectedPath);
+            }
+        }
+    }
+
+}
