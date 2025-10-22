@@ -29,12 +29,12 @@ namespace VesSEA_Lib.Models
 
         private void MakePreview()
         {
-            Preview = PreviewWorker.MakePreview(OriginalPath);
+            Preview = PreviewWorker.MakeFromRealPath(OriginalPath);
         }
 
         public void RemadePreview()
         {
-            Preview = PreviewWorker.MakePreviewFromAds(VesSeaPath);
+            Preview = PreviewWorker.MakeFromStream(VesSeaPath);
         }
 
         public string GetPreviewImage() => 

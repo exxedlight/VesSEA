@@ -10,7 +10,7 @@ namespace VesSEA_Lib.Workers
 {
     public static class PreviewWorker
     {
-        public static string? MakePreview(string? path, int size = 128)
+        public static string? MakeFromRealPath(string? path, int size = 128)
         {
             if (path == null || !File.Exists(path)) return null;
 
@@ -24,27 +24,35 @@ namespace VesSEA_Lib.Workers
             };
         }
 
-        public static string? MakePreviewFromAds(string adsPath, int size = 128)
+        public static string? MakeFromStream(string path, int size = 128)
         {
-            if (!FileStreamExists(adsPath)) return null;
+            if (!FileStreamExists(path)) return null;
 
-            var tempFile = Path.GetTempFileName();
+            string appDir = AppDomain.CurrentDomain.BaseDirectory;
+            string tempDir = Path.Combine(appDir, "Temp");
+            string tempFile = Guid.NewGuid().ToString() + ".tmp";
+            string tempPath = Path.Combine(tempDir, tempFile);
+
+            Directory.CreateDirectory(tempDir);
+
             try
             {
-                // Копируем ADS → временный файл
-                using (var src = new FileStream(adsPath, FileMode.Open, FileAccess.Read))
-                using (var dst = File.Create(tempFile))
+                // Copy ADS to temp file
+                using (var src = new FileStream(path, FileMode.Open, FileAccess.Read))
+                using (var dst = File.Create(tempPath))
                 {
                     src.CopyTo(dst);
                 }
 
-                // Делаем превью из временного файла
-                return MakePreview(tempFile, size);
+                return _FromImage(tempPath, size) 
+                    ?? _FromVideo(tempPath, size) 
+                    ?? null;
             }
             finally
             {
-                if (File.Exists(tempFile))
-                    File.Delete(tempFile);
+                //  Remove temp file
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
             }
         }
 
@@ -61,6 +69,8 @@ namespace VesSEA_Lib.Workers
             }
         }
 
+
+        #region PREVIEW CREATION ON TYPES METHODS
         private static string? _FromImage(string path, int size = 128)
         {
             try
@@ -115,5 +125,7 @@ namespace VesSEA_Lib.Workers
             }
             #pragma warning restore CA1416
         }
+
+        #endregion
     }
 }
