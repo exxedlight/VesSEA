@@ -5,7 +5,7 @@
 
         public void HideFile(string originalPath, string vesSeaPath, bool dropSource = false)
         {
-            if (!File.Exists(originalPath)) throw new FileNotFoundException("Файл не найден", originalPath);
+            if (!File.Exists(originalPath)) throw new FileNotFoundException("Файл не знайдено", originalPath);
 
             var content = File.ReadAllBytes(originalPath);
             File.WriteAllBytes(vesSeaPath, content);
@@ -17,7 +17,7 @@
 
         public void ExtractFile(string vesSeaPath, string originalPath, bool dropSource = false)
         {
-            if (!File.Exists(vesSeaPath)) throw new FileNotFoundException("ADS-файл не найден", vesSeaPath);
+            if (!File.Exists(vesSeaPath)) throw new FileNotFoundException("ADS-файл не знайдено", vesSeaPath);
 
             var content = File.ReadAllBytes(vesSeaPath);
             File.WriteAllBytes(originalPath, content);

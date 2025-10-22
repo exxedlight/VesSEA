@@ -3,7 +3,7 @@ using VesSEA_Lib.Models;
 
 namespace VesSEA_Lib
 {
-    public class AdsConfigContext : IConfigWatcher
+    public class AdsRepository : IRepo
     {
 
         public List<FileMeta> Files { get; private set; } = new List<FileMeta>();

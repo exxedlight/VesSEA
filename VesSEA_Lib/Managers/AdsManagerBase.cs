@@ -3,18 +3,16 @@ using VesSEA_Lib.Models;
 
 namespace VesSEA_Lib.Managers
 {
-    public class ConfigManager
+    public class AdsManagerBase
     {
         public string ConfPath { get; private set; }
-        private AdsConfigContext _context;
-
-        public List<FileMeta> Files => _context.Files;
+        protected AdsRepository _context;
 
 
-        public ConfigManager(string _path)
+        public AdsManagerBase(string _path)
         {
             ConfPath = _path;
-            _context = new AdsConfigContext();
+            _context = new AdsRepository();
             LoadData();
         }
 
@@ -37,7 +35,7 @@ namespace VesSEA_Lib.Managers
 
         public void SaveChanges()
         {
-            var dtos = Files.Select(f => new FileMetaDto
+            var dtos = _context.Files.Select(f => new FileMetaDto
             {
                 OriginalPath = f.OriginalPath,
                 VesSeaPath = f.VesSeaPath,
@@ -47,5 +45,7 @@ namespace VesSEA_Lib.Managers
             string json = JsonSerializer.Serialize(dtos, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(ConfPath, json);
         }
+
+        public List<FileMeta> GetAll() => _context.Files;
     }
 }
