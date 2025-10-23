@@ -1,46 +1,51 @@
 ﻿namespace VesSEA_Lib.Workers
 {
-    public class AdsWorker
+    public static class AdsWorker
     {
-        /// <summary>
-        /// Puts the file into ADS
-        /// </summary>
-        public void HideFile(string from, string to, bool dropOriginal = false)
+        public static void HideFile(string from, string to, bool dropOriginal = false)
         {
+            using var src = new FileStream(from, FileMode.Open, FileAccess.Read);
 
+            using var dst = new FileStream(to, FileMode.Create, FileAccess.Write);
+            src.CopyTo(dst);
+
+            if (dropOriginal) File.Delete(from);
         }
 
-        /// <summary>
-        /// Extract file from ADS to Primary DS
-        /// </summary>
-        public void ExtractFile(string from, string to, bool dropADS = false)
+        public static void ExtractFile(string from, string to, bool dropADS = false)
         {
+            using var src = new FileStream(from, FileMode.Open, FileAccess.Read);
+            using var dst = new FileStream(to, FileMode.Create, FileAccess.Write);
+            src.CopyTo(dst);
 
+            if (dropADS) Remove(from);
         }
 
-        /// <summary>
-        /// Removes ADS on adsPath, using Powershell command
-        /// </summary>
-        public void Remove(string adsPath)
+        public static void Remove(string adsPath)
         {
-
+            // Удаление ADS: открываем с Truncate
+            using var fs = new FileStream(adsPath, FileMode.Truncate, FileAccess.Write);
+            // После закрытия потока ADS исчезает
         }
 
-        /// <summary>
-        /// Cycle hider for all files in directory
-        /// </summary>
-        public void HideDir(string from, string to)
+        public static void HideDir(string from, string to, bool dropOriginal = false)
         {
-
+            Directory.CreateDirectory(to);
+            foreach (var file in Directory.GetFiles(from))
+            {
+                var name = Path.GetFileName(file);
+                HideFile(file, Path.Combine(to, name), dropOriginal);
+            }
         }
 
-        /// <summary>
-        /// Extracts all ADS from target path
-        /// </summary>
-        /// <param name="path"></param>
-        public void ExtractDir(string from, string to, bool dropADS = false)
+        public static void ExtractDir(string from, string to, bool dropADS = false)
         {
-
+            Directory.CreateDirectory(to);
+            foreach (var file in Directory.GetFiles(from))
+            {
+                var name = Path.GetFileName(file);
+                ExtractFile(file, Path.Combine(to, name), dropADS);
+            }
         }
     }
 }

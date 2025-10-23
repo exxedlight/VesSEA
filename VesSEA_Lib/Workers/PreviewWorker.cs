@@ -78,10 +78,13 @@ namespace VesSEA_Lib.Workers
                 using var image = SixLabors.ImageSharp.Image.Load(path);
                 image.Mutate(x => x.Resize(size, size));
 
-                using var ms = new MemoryStream();
-                image.SaveAsPng(ms);
+                var previewDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Preview");
+                Directory.CreateDirectory(previewDir);
+                var fileName = Guid.NewGuid().ToString("N") + ".png";
+                var fullPath = Path.Combine(previewDir, fileName);
 
-                return Convert.ToBase64String(ms.ToArray());
+                image.SaveAsPng(fullPath);
+                return fileName;
             }
             catch
             {
@@ -110,9 +113,13 @@ namespace VesSEA_Lib.Workers
                     using var image = Image.LoadPixelData<Bgra32>(pixelData, originalBitmap.Width, originalBitmap.Height);
                     image.Mutate(x => x.Resize(size, size));
 
-                    using var ms = new MemoryStream();
-                    image.SaveAsPng(ms);
-                    return Convert.ToBase64String(ms.ToArray());
+                    var previewDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Preview");
+                    Directory.CreateDirectory(previewDir);
+                    var fileName = Guid.NewGuid().ToString("N") + ".png";
+                    var fullPath = Path.Combine(previewDir, fileName);
+
+                    image.SaveAsPng(fullPath);
+                    return fileName;
                 }
                 finally
                 {

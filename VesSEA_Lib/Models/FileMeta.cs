@@ -24,22 +24,22 @@ namespace VesSEA_Lib.Models
         {
             OriginalPath = _dto.OriginalPath;
             VesSeaPath = _dto.VesSeaPath;
-            Preview = _dto.Preview;
+            PreviewPath = _dto.PreviewPath;
         }
 
         private void MakePreview()
         {
-            Preview = PreviewWorker.MakeFromRealPath(OriginalPath);
+            PreviewPath = PreviewWorker.MakeFromRealPath(OriginalPath);
         }
 
         public void RemadePreview()
         {
-            Preview = PreviewWorker.MakeFromStream(VesSeaPath);
+            PreviewPath = PreviewWorker.MakeFromStream(VesSeaPath);
         }
 
         public string GetPreviewImage() => 
-            Preview != null ? 
-            $"data:image/png;base64,{Preview}" :
+            PreviewPath != null ? 
+            $"data:image/png;base64,{PreviewPath}" :
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     }
 }

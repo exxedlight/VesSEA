@@ -24,4 +24,8 @@
     <Watch Include="**\*.css" Exclude="obj\**\*;bin\**\*" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\VesSEA_Lib\VesSEA_Lib.csproj" />
+  </ItemGroup>
+
 </Project>

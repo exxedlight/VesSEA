@@ -9,6 +9,11 @@ namespace VesSEA_Lib
         public List<FileMeta> Files { get; private set; } = new List<FileMeta>();
 
 
+        public void SetAll(List<FileMeta> files)
+        {
+            Files.Clear();
+            Files.AddRange(files);
+        }
 
         public void AddFile(string _origPath, string _targetPath, string _prefix)
         {
@@ -18,6 +23,10 @@ namespace VesSEA_Lib
                 _prefix: _prefix
                 );
             Files.Add( newFile );
+        }
+        public void AddFile(FileMeta file)
+        {
+            Files.Add(file);
         }
 
 

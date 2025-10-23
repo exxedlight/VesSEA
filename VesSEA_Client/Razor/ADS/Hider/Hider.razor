@@ -1,4 +1,6 @@
-﻿<h2>FILES HIDER</h2>
+﻿@using VesSEA_Lib.Managers
+
+<h2>FILES HIDER</h2>
 <div class="hider-container">
     
     <div class="main-picker">
@@ -34,9 +36,9 @@
     </div>
 
     <label>Log:</label>
-    <textarea class="log-textarea"></textarea>
+    <textarea class="log-textarea">@_log</textarea>
 
-    <button class="apply-button">Apply</button>
+    <button class="apply-button" @onclick="ApplyHide">Apply</button>
 
 </div>
 
@@ -67,10 +69,14 @@
         }
     }
 
+
+
+
     string _adsHidingTargetPath = "";
     string _adsDestinationPath = "";
     string _adsName = "";
 
+    string _log = "";
 
     private void PickAdsPath(MouseEventArgs args, hideTargetType checkType, Action<string> setResult)
     {
@@ -103,4 +109,29 @@
         }
     }
 
+
+
+
+    AdsDataManager adsDataManager = new AdsDataManager("config.json");
+
+
+    void ApplyHide()
+    {
+        if(string.IsNullOrWhiteSpace(_adsHidingTargetPath) ||
+            string.IsNullOrWhiteSpace(_adsDestinationPath)
+        )
+        {
+            MessageBox.Show("Complete all data to perform hiding");
+            return;
+        }
+
+
+        string destination =
+            string.IsNullOrWhiteSpace(_adsName) ?
+            $"{_adsDestinationPath}:{Path.GetFileNameWithoutExtension(_adsHidingTargetPath)}" :
+            $"{_adsDestinationPath}:{_adsName}_{Path.GetFileNameWithoutExtension(_adsHidingTargetPath)}";
+
+        string? result = adsDataManager.Hide(_adsHidingTargetPath, destination);
+        _log = $"{result}{Environment.NewLine}{_log}";
+    }
 }
