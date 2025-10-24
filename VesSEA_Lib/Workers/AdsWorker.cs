@@ -27,25 +27,5 @@
             using var fs = new FileStream(adsPath, FileMode.Truncate, FileAccess.Write);
             // После закрытия потока ADS исчезает
         }
-
-        public static void HideDir(string from, string to, bool dropOriginal = false)
-        {
-            Directory.CreateDirectory(to);
-            foreach (var file in Directory.GetFiles(from))
-            {
-                var name = Path.GetFileName(file);
-                HideFile(file, Path.Combine(to, name), dropOriginal);
-            }
-        }
-
-        public static void ExtractDir(string from, string to, bool dropADS = false)
-        {
-            Directory.CreateDirectory(to);
-            foreach (var file in Directory.GetFiles(from))
-            {
-                var name = Path.GetFileName(file);
-                ExtractFile(file, Path.Combine(to, name), dropADS);
-            }
-        }
     }
 }

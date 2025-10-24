@@ -4,16 +4,13 @@ namespace VesSEA_Lib.Models
 {
     public class FileMeta : FileMetaDto
     {
-        public FileMeta(string _origPath, string _targetPath, string _prefix = "")
+        public FileMeta(string _origPath, string _targetPath)
         {
             OriginalPath = _origPath;
+            VesSeaPath = _targetPath;
 
-            string modifiedName = 
-                Path.GetFileNameWithoutExtension(_origPath) 
-                + _prefix 
-                + Path.GetExtension(_origPath);
-            
-            VesSeaPath = Path.Combine(_targetPath, modifiedName);
+            OriginalExtention = Path.GetExtension(OriginalPath).ToLower();
+            Type = DetermineType(OriginalExtention);
             
             MakePreview();
         }
@@ -37,9 +34,7 @@ namespace VesSEA_Lib.Models
             PreviewPath = PreviewWorker.MakeFromStream(VesSeaPath);
         }
 
-        public string GetPreviewImage() => 
-            PreviewPath != null ? 
-            $"data:image/png;base64,{PreviewPath}" :
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+        public string? GetPreviewImage() =>
+            PreviewPath ?? PreviewWorker._FromBaseType(FileType.Unknown);
     }
 }

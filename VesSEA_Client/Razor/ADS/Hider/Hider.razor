@@ -126,12 +126,11 @@
         }
 
 
-        string destination =
-            string.IsNullOrWhiteSpace(_adsName) ?
-            $"{_adsDestinationPath}:{Path.GetFileNameWithoutExtension(_adsHidingTargetPath)}" :
-            $"{_adsDestinationPath}:{_adsName}_{Path.GetFileNameWithoutExtension(_adsHidingTargetPath)}";
 
-        string? result = adsDataManager.Hide(_adsHidingTargetPath, destination);
+        string? result = 
+            _targetElementType == hideTargetType.file ?
+            adsDataManager.HideFile(_adsHidingTargetPath, _adsDestinationPath, _adsName) :
+            adsDataManager.HideDir(_adsHidingTargetPath, _adsDestinationPath, _adsName);
         _log = $"{result}{Environment.NewLine}{_log}";
     }
 }

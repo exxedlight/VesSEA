@@ -4,23 +4,32 @@ using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using VesSEA_Lib.Models;
 using Image = SixLabors.ImageSharp.Image;
 
 namespace VesSEA_Lib.Workers
 {
     public static class PreviewWorker
     {
+
+        private static readonly string PreviewBaseIconsPath = Path.Combine("Resources", "Icons");
+        private static readonly string TempDirectoryPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Temp");
+        private static readonly string PreviewsFolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Previews");
+
         public static string? MakeFromRealPath(string? path, int size = 128)
         {
             if (path == null || !File.Exists(path)) return null;
 
             var ext = Path.GetExtension(path).ToLower();
+            FileType type = FileMeta.DetermineType(ext);
 
-            return ext switch
+            return type switch
             {
-                ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".tiff" or ".webp" => _FromImage(path, size),
-                ".mp4" or ".avi" or ".mkv" or ".mov" => _FromVideo(path, size),
-                _ => null
+                FileType.Image => _FromImage(path, size),
+                FileType.Video => _FromVideo(path, size),
+
+                //  for else types => use basic icons from presaved sources
+                _ => _FromBaseType(type)
             };
         }
 
@@ -28,12 +37,10 @@ namespace VesSEA_Lib.Workers
         {
             if (!FileStreamExists(path)) return null;
 
-            string appDir = AppDomain.CurrentDomain.BaseDirectory;
-            string tempDir = Path.Combine(appDir, "Temp");
             string tempFile = Guid.NewGuid().ToString() + ".tmp";
-            string tempPath = Path.Combine(tempDir, tempFile);
+            string tempPath = Path.Combine(TempDirectoryPath, tempFile);
 
-            Directory.CreateDirectory(tempDir);
+            Directory.CreateDirectory(TempDirectoryPath);
 
             try
             {
@@ -46,6 +53,7 @@ namespace VesSEA_Lib.Workers
 
                 return _FromImage(tempPath, size) 
                     ?? _FromVideo(tempPath, size) 
+                    ?? _FromBaseType(FileType.Unknown)  //  else file ==> unknown || ADS don`t save types!
                     ?? null;
             }
             finally
@@ -78,10 +86,9 @@ namespace VesSEA_Lib.Workers
                 using var image = SixLabors.ImageSharp.Image.Load(path);
                 image.Mutate(x => x.Resize(size, size));
 
-                var previewDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Preview");
-                Directory.CreateDirectory(previewDir);
+                Directory.CreateDirectory(PreviewsFolderPath);
                 var fileName = Guid.NewGuid().ToString("N") + ".png";
-                var fullPath = Path.Combine(previewDir, fileName);
+                var fullPath = Path.Combine(PreviewsFolderPath, fileName);
 
                 image.SaveAsPng(fullPath);
                 return fileName;
@@ -113,10 +120,11 @@ namespace VesSEA_Lib.Workers
                     using var image = Image.LoadPixelData<Bgra32>(pixelData, originalBitmap.Width, originalBitmap.Height);
                     image.Mutate(x => x.Resize(size, size));
 
-                    var previewDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Preview");
-                    Directory.CreateDirectory(previewDir);
+                    //var previewDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Preview");
+                    
+                    Directory.CreateDirectory(PreviewsFolderPath);
                     var fileName = Guid.NewGuid().ToString("N") + ".png";
-                    var fullPath = Path.Combine(previewDir, fileName);
+                    var fullPath = Path.Combine(PreviewsFolderPath, fileName);
 
                     image.SaveAsPng(fullPath);
                     return fileName;
@@ -131,6 +139,19 @@ namespace VesSEA_Lib.Workers
                 return null;
             }
             #pragma warning restore CA1416
+        }
+
+        public static string? _FromBaseType(FileType type)
+        {
+            return type switch
+            {
+                FileType.Image => Path.Combine(PreviewBaseIconsPath, "image.png"),
+                FileType.Video => Path.Combine(PreviewBaseIconsPath, "video.png"),
+                FileType.Audio => Path.Combine(PreviewBaseIconsPath, "audio.png"),
+                FileType.Document => Path.Combine(PreviewBaseIconsPath, "document.png"),
+                FileType.Unknown => Path.Combine(PreviewBaseIconsPath, "unknown.png"),
+                _ => null
+            };
         }
 
         #endregion
