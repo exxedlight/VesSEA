@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    <label>Log:</label>
+    <label id="log-label">Log:</label>
     <textarea class="log-textarea">@_log</textarea>
 
     <button class="apply-button" @onclick="ApplyHide">Apply</button>
@@ -43,10 +43,8 @@
 </div>
 
 @code {
-    enum hideTargetType{
-        file,
-        dir
-    }
+    enum hideTargetType{ file, dir }
+
     hideTargetType _targetElementType = hideTargetType.file;
     hideTargetType TargetElementType {
         get => _targetElementType;
@@ -78,9 +76,12 @@
 
     string _log = "";
 
+    AdsDataManager adsDataManager = new AdsDataManager("members.vsea");
+
+
     private void PickAdsPath(MouseEventArgs args, hideTargetType checkType, Action<string> setResult)
     {
-
+        //  Pick FILE => OpenFileDialog()
         if (checkType == hideTargetType.file)
         {
             using (OpenFileDialog fileDialog = new OpenFileDialog())
@@ -96,6 +97,7 @@
                 setResult(fileDialog.FileName);
             }
         }
+        //  Pick DIRECTORY => FolderBrowserDialog()
         if (checkType == hideTargetType.dir)
         {
             using (FolderBrowserDialog folderDialog = new FolderBrowserDialog())
@@ -112,25 +114,38 @@
 
 
 
-    AdsDataManager adsDataManager = new AdsDataManager("config.json");
+    
 
 
-    void ApplyHide()
+    async void ApplyHide()
     {
-        if(string.IsNullOrWhiteSpace(_adsHidingTargetPath) ||
-            string.IsNullOrWhiteSpace(_adsDestinationPath)
-        )
+        if (string.IsNullOrWhiteSpace(_adsHidingTargetPath) ||
+            string.IsNullOrWhiteSpace(_adsDestinationPath))
         {
             MessageBox.Show("Complete all data to perform hiding");
             return;
         }
 
+        // Логгер, который безопасно обновляет UI
+        Action<string> logger = async (msg) =>
+        {
+            _log = $"{msg}{Environment.NewLine}{_log}";
+            await InvokeAsync(StateHasChanged); // ← обновить UI
+        };
 
-
-        string? result = 
-            _targetElementType == hideTargetType.file ?
-            adsDataManager.HideFile(_adsHidingTargetPath, _adsDestinationPath, _adsName) :
-            adsDataManager.HideDir(_adsHidingTargetPath, _adsDestinationPath, _adsName);
-        _log = $"{result}{Environment.NewLine}{_log}";
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (_targetElementType == hideTargetType.file)
+                    adsDataManager.HideFile(_adsHidingTargetPath, _adsDestinationPath, _adsName, logger);
+                else
+                    adsDataManager.HideDir(_adsHidingTargetPath, _adsDestinationPath, _adsName, logger);
+            });
+        }
+        catch (Exception ex)
+        {
+            logger($"[ERROR] {ex.Message}");
+        }
     }
 }

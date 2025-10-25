@@ -49,13 +49,14 @@ namespace VesSEA_Lib.Managers
 
 
 
-        public List<FileMeta> GetAll() => AdsRepo.Files;
+        public List<FileMeta> GetAllFiles() => AdsRepo.Files;
+        public List<DirMeta> GetAllDirs() => AdsRepo.Dirs;
 
 
 
 
         #region HIDE / EXTRACT
-        public string? HideFile(string originalPath, string vesSeaPath, string prefix = "")
+        public string? HideFile(string originalPath, string vesSeaPath, string prefix = "", Action<string>? log = null)
         {
 
             string adsPath = $"{vesSeaPath}:" +
@@ -73,9 +74,10 @@ namespace VesSEA_Lib.Managers
             SaveConfig();
 
             string result = $"[OK] Copy: {originalPath} ==> {vesSeaPath}";
+            log?.Invoke(result);
             return result;
         }
-        public string? ExtractFile(string vesSeaPath, string targetPath)
+        public string? ExtractFile(string vesSeaPath, string targetPath, Action<string>? log = null)
         {
             // 1. Find record
             var meta = AdsRepo.Files.FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
@@ -90,14 +92,16 @@ namespace VesSEA_Lib.Managers
             SaveConfig();
 
             string result = $"[OK] Extract: {vesSeaPath} ==> {targetPath}";
+            log?.Invoke(result);
             return result;
         }
 
 
 
-        public string? HideDir(string originalPath, string targetPath, string prefix = "")
+        public string? HideDir(string originalPath, string targetPath, string prefix = "", Action<string>? log = null)
         {
             List<string> files = Directory.GetFiles(originalPath).ToList();
+            log?.Invoke($"[HIDE DIR] Found {files.Count} files in '{originalPath}'");
 
             var dirMeta = new DirMeta
             {
@@ -105,6 +109,7 @@ namespace VesSEA_Lib.Managers
                 VesSeaPath = targetPath
             };
 
+            int i = 1;
             foreach (var file in files)
             {
                 string fileNameNoExt = Path.GetFileNameWithoutExtension(file);
@@ -113,23 +118,29 @@ namespace VesSEA_Lib.Managers
                     : $"{prefix}_{fileNameNoExt}";
                 string adsPath = $"{targetPath}:{adsStreamName}";
 
+                log?.Invoke($"[HIDE DIR] [{i}/{files.Count}] Hiding '{file}' → '{adsPath}'");
                 AdsWorker.HideFile(file, adsPath);
 
                 var fileMeta = new FileMeta(file, adsPath);
                 dirMeta.Files.Add(fileMeta);
+                i++;
             }
 
             AdsRepo.AddDir(dirMeta);
 
             SaveConfig();
             string result = $"[FINISHED] Directory '{originalPath}' hiding complete! ({files.Count} files)";
+            log?.Invoke(result);
             return result;
         }
-        public string? ExtractDir(string vesSeaPath, string targetPath)
+        public string? ExtractDir(string vesSeaPath, string targetPath, Action<string>? log = null)
         {
             var meta = AdsRepo.Dirs.FirstOrDefault(d => d.VesSeaPath == vesSeaPath);
             if (meta == null) throw new ArgumentException("No dir in config", nameof(vesSeaPath));
 
+            log?.Invoke($"[EXTRACT DIR] Extracting files from {vesSeaPath} ({meta.Files.Count} files)");
+
+            int i = 1;
             foreach(var file in meta.Files)
             {
                 AdsWorker.ExtractFile(
@@ -137,12 +148,16 @@ namespace VesSEA_Lib.Managers
                     $"{targetPath}{Path.DirectorySeparatorChar}{Path.GetFileName(file.OriginalPath)}"
                 );
                 AdsWorker.Remove(file.VesSeaPath);
+
+                log?.Invoke($"[EXTRACT DIR] [{i}/{meta.Files.Count}] Extracted '{file.VesSeaPath}' → '{targetPath}{Path.DirectorySeparatorChar}{Path.GetFileName(file.OriginalPath)}'");
+                i++;
             }
 
             AdsRepo.RemoveDir(meta.VesSeaPath);
             SaveConfig();
 
             string result = $"[FINISHED] Dir '{vesSeaPath}' extraction complete! ({meta.Files.Count} files)";
+            log?.Invoke(result);
             return result;
         }
         #endregion

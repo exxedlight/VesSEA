@@ -9,10 +9,8 @@
         Unknown
     }
 
-    public class FileMetaDto
+    public class FileMetaDto : MetaBase
     {
-        public string? OriginalPath { get; set; } = null;                   //  original path in DDS
-        public string VesSeaPath { get; set; } = string.Empty;              //  hided path in ADS
         public FileType Type { get; set; } = FileType.Unknown;              //  enum Type -> (Image, Video, Doc, Audio, Else)
         public string OriginalExtention { get; set; } = string.Empty;       //  original file extention
         public string? PreviewPath { get; set; } = null;                    //  path to VesSEA preview image/icon

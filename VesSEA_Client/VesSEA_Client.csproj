@@ -17,11 +17,23 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\icons\" />
+    <Watch Include="**\*.css" Exclude="obj\**\*;bin\**\*" />
   </ItemGroup>
 
   <ItemGroup>
-    <Watch Include="**\*.css" Exclude="obj\**\*;bin\**\*" />
+    <Content Remove="wwwroot\icons\file-types\audio.png" />
+    <Content Remove="wwwroot\icons\file-types\documant.png" />
+    <Content Remove="wwwroot\icons\file-types\image.png" />
+    <Content Remove="wwwroot\icons\file-types\unknown.png" />
+    <Content Remove="wwwroot\icons\file-types\video.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="wwwroot\icons\file-types\audio.png" />
+    <None Include="wwwroot\icons\file-types\documant.png" />
+    <None Include="wwwroot\icons\file-types\image.png" />
+    <None Include="wwwroot\icons\file-types\unknown.png" />
+    <None Include="wwwroot\icons\file-types\video.png" />
   </ItemGroup>
 
   <ItemGroup>

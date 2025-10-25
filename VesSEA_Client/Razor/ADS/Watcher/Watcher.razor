@@ -1,5 +1,154 @@
-﻿<h3>Watcher</h3>
+﻿@using VesSEA_Lib.Managers
+@using VesSEA_Lib.Models
+<div class="watcher-wrapper">
+
+
+    <div class="member-picker">
+
+        <div class="selectors">
+
+            <select id="main-select" @bind="CurrentWatchType">
+                <option value="@WatchType.file">File</option>
+                <option value="@WatchType.dir">Dir</option>
+            </select>
+
+            <div class="checkboxes">
+                <label><input type="checkbox" />Show single files as dir</label>
+            </div>
+
+            
+
+        </div>
+
+        <div class="path-picker">
+            @if (_items == null)
+            {
+                <></>
+            }
+            else
+            {
+                @foreach (var item in _items)
+                {
+                    <label @onclick="() => OnPathClick(item)">@item</label>
+                }
+            }
+        </div>
+
+    </div>
+
+
+    <div class="preview-content">
+        @if (_selectedFile != null)
+        {
+            <div class="preview-item">
+                <img class="preview-image" src="@GetPreviewDataUrl(_selectedFile)" />
+                <label class="preview-text">@_selectedFile.VesSeaPath</label>
+            </div>
+        }
+        else if (_selectedDir != null)
+        {
+            @foreach (var file in _selectedDir.Files)
+            {
+                <div class="preview-item">
+                    <img class="preview-image" src="@GetPreviewDataUrl(file)" />
+                    <label class="preview-text">@file.VesSeaPath</label>
+                </div>
+            }
+        }
+        else
+        {
+            <p>Select an item to preview</p>
+        }
+    </div>
+
+</div>
+
+
+
+
+
 
 @code {
+    enum WatchType { dir, file }
 
+    AdsDataManager adsDataManager = new AdsDataManager("members.vsea");
+    List<string>? _items;
+
+    WatchType currentWatchType = WatchType.dir;
+    WatchType CurrentWatchType
+    {
+        get => currentWatchType;
+        set
+        {
+            currentWatchType = value;
+            LoadItems(); // ← обновляем список при смене типа
+        }
+    }
+
+    FileMeta? _selectedFile;
+    DirMeta? _selectedDir;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        LoadItems();
+    }
+
+    void OnTypeChange()
+    {
+
+    }
+    void LoadContent()
+    {
+
+    }
+    void OnContentClick()
+    {
+        
+    }
+
+
+
+    private void LoadItems()
+    {
+        _items = CurrentWatchType switch
+        {
+            WatchType.file => adsDataManager.GetAllFiles().Select(f => f.VesSeaPath).ToList(),
+            WatchType.dir => adsDataManager.GetAllDirs().Select(d => d.VesSeaPath).ToList(),
+            _ => new List<string>()
+        };
+    }
+
+    void OnPathClick(string vesSeaPath)
+    {
+        // Сначала ищем как файл
+        _selectedFile = adsDataManager.GetAllFiles().FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
+        if (_selectedFile != null)
+        {
+            _selectedDir = null;
+            return;
+        }
+
+        // Потом как папку
+        _selectedDir = adsDataManager.GetAllDirs().FirstOrDefault(d => d.VesSeaPath == vesSeaPath);
+        if (_selectedDir != null)
+        {
+            _selectedFile = null;
+        }
+    }
+
+    string? GetPreviewDataUrl(FileMeta meta)
+    {
+        if (string.IsNullOrEmpty(meta.PreviewPath))
+            return null;
+
+        // Полный путь к превьюшке
+        var fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Previews", meta.PreviewPath);
+
+        if (!File.Exists(fullPath))
+            return "/icons/file-types/unknown.png"; // ← но и этот путь должен быть в wwwroot!
+
+        var bytes = File.ReadAllBytes(fullPath);
+        return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
+    }
 }
