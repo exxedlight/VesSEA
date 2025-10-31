@@ -6,34 +6,34 @@ namespace VesSEA_Lib.Managers
 {
     public class AdsDataManager
     {
-        public string ConfigPath { get; } = string.Empty;
+        public string MembersPath { get; } = string.Empty;
         protected AdsRepository AdsRepo = new AdsRepository();
 
 
         public AdsDataManager(string _configPath)
         {
-            ConfigPath = _configPath;
-            LoadConfig();
+            MembersPath = _configPath;
+            LoadMembersFile();
         }
 
 
 
         #region SAVE / LOAD
-        public void SaveConfig()
+        public void SaveMembersFile()
         {
             string configData = JsonSerializer.Serialize(AdsRepo.ToDto(), new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(ConfigPath, configData);
+            File.WriteAllText(MembersPath, configData);
         }
 
-        public void LoadConfig()
+        public void LoadMembersFile()
         {
-            if (!File.Exists(ConfigPath))
+            if (!File.Exists(MembersPath))
             {
                 return;
             }
             try
             {
-                string configData = File.ReadAllText(ConfigPath);
+                string configData = File.ReadAllText(MembersPath);
                 AdsRepositoryDto? repoDto = JsonSerializer.Deserialize<AdsRepositoryDto>(configData);
 
                 if (repoDto != null)
@@ -41,7 +41,7 @@ namespace VesSEA_Lib.Managers
             }
             catch
             {
-                File.WriteAllText(ConfigPath, "{}");
+                File.WriteAllText(MembersPath, "{}");
             }
         }
         #endregion
@@ -71,7 +71,7 @@ namespace VesSEA_Lib.Managers
             var meta = new FileMeta(originalPath, adsPath);
             AdsRepo.AddFile(meta);
 
-            SaveConfig();
+            SaveMembersFile();
 
             string result = $"[OK] Copy: {originalPath} ==> {vesSeaPath}";
             log?.Invoke(result);
@@ -89,7 +89,7 @@ namespace VesSEA_Lib.Managers
 
             // 3. Remove from repo
             AdsRepo.RemoveFile(vesSeaPath);
-            SaveConfig();
+            SaveMembersFile();
 
             string result = $"[OK] Extract: {vesSeaPath} ==> {targetPath}";
             log?.Invoke(result);
@@ -128,7 +128,7 @@ namespace VesSEA_Lib.Managers
 
             AdsRepo.AddDir(dirMeta);
 
-            SaveConfig();
+            SaveMembersFile();
             string result = $"[FINISHED] Directory '{originalPath}' hiding complete! ({files.Count} files)";
             log?.Invoke(result);
             return result;
@@ -154,7 +154,7 @@ namespace VesSEA_Lib.Managers
             }
 
             AdsRepo.RemoveDir(meta.VesSeaPath);
-            SaveConfig();
+            SaveMembersFile();
 
             string result = $"[FINISHED] Dir '{vesSeaPath}' extraction complete! ({meta.Files.Count} files)";
             log?.Invoke(result);
