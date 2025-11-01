@@ -1,6 +1,4 @@
-﻿using VesSEA_Lib.Models;
-
-namespace VesSEA_Lib
+﻿namespace VesSEA_Lib.Models
 {
     public class AdsRepositoryDto
     {

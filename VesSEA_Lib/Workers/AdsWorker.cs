@@ -23,9 +23,9 @@
 
         public static void Remove(string adsPath)
         {
-            // Удаление ADS: открываем с Truncate
+            // Removing ADS: open with Truncate (Zero-size)
             using var fs = new FileStream(adsPath, FileMode.Truncate, FileAccess.Write);
-            // После закрытия потока ADS исчезает
+            // After stream`s closing - ADS dissapears
         }
     }
 }

@@ -14,4 +14,8 @@
     <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Crypt\" />
+  </ItemGroup>
+
 </Project>
