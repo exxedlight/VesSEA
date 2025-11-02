@@ -14,9 +14,7 @@
 
             <div class="checkboxes">
                 <label><input type="checkbox" />Show single files as dir</label>
-            </div>
-
-            
+            </div>            
 
         </div>
 
@@ -34,6 +32,8 @@
             }
         </div>
 
+        <button class="selector-buttons" @onclick="OpenVaultClick">Open vault</button>
+        <input type="password" id="key-input" @bind="_vaultKey" placeholder="Key"/>
     </div>
 
 
@@ -52,6 +52,16 @@
                 <div class="preview-item">
                     <img class="preview-image" src="@GetPreviewDataUrl(file)" />
                     <label class="preview-text">@file.VesSeaPath</label>
+                </div>
+            }
+        }
+        else if(_selectedVault != null)
+        {
+            @foreach (var item in _selectedVault)
+            {
+                <div class="preview-item">
+                    <img class="preview-image" src="@GetPreviewDataUrlFromVault(item)" />
+                    <label class="preview-text">@item.Name</label>
                 </div>
             }
         }
@@ -74,6 +84,7 @@
     AdsDataManager adsDataManager = new AdsDataManager("members.vsea");
     List<string>? _items;
 
+
     WatchType currentWatchType = WatchType.dir;
     WatchType CurrentWatchType
     {
@@ -87,26 +98,16 @@
 
     FileMeta? _selectedFile;
     DirMeta? _selectedDir;
+    List<VaultItem> _selectedVault = new List<VaultItem>();
+    string _selectedVaultPath = "";
+
+    string _vaultKey = "";
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         LoadItems();
     }
-
-    void OnTypeChange()
-    {
-
-    }
-    void LoadContent()
-    {
-
-    }
-    void OnContentClick()
-    {
-        
-    }
-
 
 
     private void LoadItems()
@@ -126,6 +127,7 @@
         if (_selectedFile != null)
         {
             _selectedDir = null;
+            _selectedVault.Clear();
             return;
         }
 
@@ -134,6 +136,7 @@
         if (_selectedDir != null)
         {
             _selectedFile = null;
+            _selectedVault.Clear();
         }
     }
 
@@ -146,9 +149,62 @@
         var fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Previews", meta.PreviewPath);
 
         if (!File.Exists(fullPath))
-            return "/icons/file-types/unknown.png"; // ← но и этот путь должен быть в wwwroot!
+            return "/icons/file-types/unknown.png";
 
         var bytes = File.ReadAllBytes(fullPath);
         return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
+    }
+
+
+
+
+
+    void OpenVaultClick()
+    {
+        using OpenFileDialog openFileDialog = new OpenFileDialog();
+
+        openFileDialog.Filter = "VesSEA Vaults (*.vsea)|*.vsea";
+        openFileDialog.ValidateNames = true;
+        openFileDialog.CheckFileExists = true;
+        openFileDialog.CheckPathExists = true;
+        openFileDialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+        if (openFileDialog.ShowDialog() != DialogResult.OK) return;
+
+        _selectedFile = null;
+        _selectedDir = null;
+
+        _selectedVaultPath = openFileDialog.FileName;
+
+        _selectedVault.Clear();
+
+
+
+        (List<VaultItem>?, string?) _readResult = VaultManager.ReadVaultBase(_selectedVaultPath, _vaultKey);
+
+        if (_readResult.Item1 == null)
+        {
+            MessageBox.Show(
+                "Failed to open the vault.\n\n" +
+                $"-- {_readResult.Item2}",
+                "Cannot Open Vault",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+            return;
+        }
+
+        _selectedVault = _readResult.Item1;
+        _selectedFile = null;
+        _selectedDir = null;
+        StateHasChanged();
+    }
+
+    string? GetPreviewDataUrlFromVault(VaultItem item)
+    {
+        if (item._preview == null || item._preview.Length == 0)
+            return "/icons/file-types/unknown.png";
+
+        return $"data:image/png;base64,{Convert.ToBase64String(item._preview)}";
     }
 }

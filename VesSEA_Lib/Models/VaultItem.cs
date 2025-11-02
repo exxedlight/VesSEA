@@ -34,5 +34,10 @@ namespace VesSEA_Lib.Models
 
             return Path.GetFileName(fullPath);
         }
+
+        public void DisposeContent()
+        {
+            _content = new byte[0];
+        }
     }
 }

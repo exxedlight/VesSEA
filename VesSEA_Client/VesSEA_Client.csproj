@@ -22,15 +22,23 @@
 
   <ItemGroup>
     <Content Remove="wwwroot\icons\file-types\audio.png" />
-    <Content Remove="wwwroot\icons\file-types\documant.png" />
+    <Content Remove="wwwroot\icons\file-types\document.png" />
     <Content Remove="wwwroot\icons\file-types\image.png" />
     <Content Remove="wwwroot\icons\file-types\unknown.png" />
     <Content Remove="wwwroot\icons\file-types\video.png" />
   </ItemGroup>
 
   <ItemGroup>
+    <None Remove="Resources\audio.png" />
+    <None Remove="Resources\document.png" />
+    <None Remove="Resources\image.png" />
+    <None Remove="Resources\unknown.png" />
+    <None Remove="Resources\video.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="wwwroot\icons\file-types\audio.png" />
-    <None Include="wwwroot\icons\file-types\documant.png" />
+    <None Include="wwwroot\icons\file-types\document.png" />
     <None Include="wwwroot\icons\file-types\image.png" />
     <None Include="wwwroot\icons\file-types\unknown.png" />
     <None Include="wwwroot\icons\file-types\video.png" />
@@ -38,6 +46,24 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VesSEA_Lib\VesSEA_Lib.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Resources\Icons\audio.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\Icons\document.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\Icons\image.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\Icons\unknown.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\Icons\video.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>

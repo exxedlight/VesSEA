@@ -74,8 +74,20 @@
     }
 }
 
+.selector-buttons{
+    margin-top: 10px;
+    width: 100%;
+    font-size: 1.05em;
 
-
+    &:hover{
+        background-color: transparent;
+        box-shadow: 0 0 10px 1px rgba(238, 130, 238, 0.6);
+    }
+}
+#key-input{
+    width: 100%;
+    text-align: center;
+}
 
 
 
@@ -140,3 +152,5 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+

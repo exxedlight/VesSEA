@@ -39,7 +39,7 @@
             blazorWebView.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             blazorWebView.Location = new Point(2, 25);
             blazorWebView.Name = "blazorWebView";
-            blazorWebView.Size = new Size(686, 423);
+            blazorWebView.Size = new Size(686, 741);
             blazorWebView.StartPath = "/";
             blazorWebView.TabIndex = 0;
             blazorWebView.Text = "blazorWebView1";
@@ -47,10 +47,10 @@
             // CloseButton
             // 
             CloseButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            CloseButton.BackColor = Color.FromArgb(64, 64, 64);
             CloseButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             CloseButton.ForeColor = SystemColors.ButtonHighlight;
             CloseButton.Location = new Point(665, 0);
-            CloseButton.BackColor = Color.FromArgb(64, 64, 64);
             CloseButton.Name = "CloseButton";
             CloseButton.Size = new Size(25, 25);
             CloseButton.TabIndex = 4;
@@ -62,9 +62,9 @@
             // MaximizeButton
             // 
             MaximizeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MaximizeButton.BackColor = Color.FromArgb(64, 64, 64);
             MaximizeButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             MaximizeButton.ForeColor = SystemColors.ButtonHighlight;
-            MaximizeButton.BackColor = Color.FromArgb(64, 64, 64);
             MaximizeButton.Location = new Point(640, 0);
             MaximizeButton.Name = "MaximizeButton";
             MaximizeButton.Size = new Size(25, 25);
@@ -76,9 +76,9 @@
             // MinimizeButton
             // 
             MinimizeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MinimizeButton.BackColor = Color.FromArgb(64, 64, 64);
             MinimizeButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             MinimizeButton.ForeColor = SystemColors.ButtonHighlight;
-            MinimizeButton.BackColor = Color.FromArgb(64, 64, 64);
             MinimizeButton.Location = new Point(615, 0);
             MinimizeButton.Name = "MinimizeButton";
             MinimizeButton.Size = new Size(25, 25);
@@ -92,12 +92,13 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(64, 64, 64);
-            ClientSize = new Size(690, 450);
+            ClientSize = new Size(690, 768);
             Controls.Add(MinimizeButton);
             Controls.Add(MaximizeButton);
             Controls.Add(CloseButton);
             Controls.Add(blazorWebView);
             FormBorderStyle = FormBorderStyle.None;
+            MinimumSize = new Size(690, 768);
             Name = "MainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "VesSEA";

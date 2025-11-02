@@ -2,19 +2,19 @@
 
 <h2>FILES HIDER</h2>
 <div class="hider-container">
-    
+
     <div class="main-picker">
-    
+
         <div class="row">
             <label>Hider target</label>
             <select @bind="TargetElementType">
                 <option value="@hideTargetType.file">File</option>
                 <option value="@hideTargetType.dir">Dir</option>
             </select>
-            <button class="pick-button" @onclick="@(e => PickAdsPath(e, _targetElementType, result => _adsHidingTargetPath = result))">Pick</button>
+            <button class="pick-button" @onclick="@(e => PickAdsPath(e, _targetElementType, result => _targetPath = result))">Pick</button>
         </div>
 
-        <input @bind="_adsHidingTargetPath" readonly />
+        <input @bind="_targetPath" readonly />
 
     </div>
 
@@ -26,57 +26,90 @@
                 <option value="@hideTargetType.file">File</option>
                 <option value="@hideTargetType.dir">Dir</option>
             </select>
-            <button class="pick-button" @onclick="@(e => PickAdsPath(e, _hideDestinationElementType, result => _adsDestinationPath = result))">Pick</button>
+            <button class="pick-button" @onclick="@(e => PickAdsPath(e, _hideDestinationElementType, result => _destinationPath = result))">Pick</button>
         </div>
         <div class="row">
-            <input id="pathToHidingInput" @bind="_adsDestinationPath"/>
+            <input id="pathToHidingInput" @bind="_destinationPath" readonly />
             <p>:</p>
-            <input id="adsNameInput" @bind="_adsName" />
+            <input id="adsNameInput" @bind="_optionalName" />
         </div>
     </div>
 
     <label id="log-label">Log:</label>
-    <textarea class="log-textarea">@_log</textarea>
+    <textarea class="log-textarea" readonly>@_log</textarea>
 
-    <button class="apply-button" @onclick="ApplyHide">Apply</button>
+    <div class="options-controls">
+
+        <div class="pass-input">
+            <label>Password</label>
+            <input type="password" @bind="_encryptionKey" />
+        </div>
+
+        <button class="apply-button" id="vault-btn" @onclick="ApplyVault">Vault</button>
+        <div class="crypt-option">
+            <input type="checkbox" @bind="_useEncryptionForVault" />
+            <label>Encrypt</label>
+        </div>
+        <br />
+        <button class="apply-button" id="hide-btn" @onclick="ApplyHide">Hide</button>
+        <div class="crypt-option">
+            <input type="checkbox" @bind="_useEncryptionForHiding" />
+            <label>Encrypt</label>
+        </div>
+    </div>
 
 </div>
 
 @code {
-    enum hideTargetType{ file, dir }
+    enum hideTargetType { file, dir }
 
     hideTargetType _targetElementType = hideTargetType.file;
-    hideTargetType TargetElementType {
+    hideTargetType TargetElementType
+    {
         get => _targetElementType;
-        set {
-            if(_targetElementType != value){
+        set
+        {
+            if (_targetElementType != value)
+            {
                 _targetElementType = value;
-                _adsHidingTargetPath = "";
+                _targetPath = "";
             }
         }
     }
 
     hideTargetType _hideDestinationElementType = hideTargetType.file;
-    hideTargetType HideDestinationElementType {
+    hideTargetType HideDestinationElementType
+    {
         get => _hideDestinationElementType;
-        set {
-            if(_hideDestinationElementType != value){
+        set
+        {
+            if (_hideDestinationElementType != value)
+            {
                 _hideDestinationElementType = value;
-                _adsDestinationPath = "";
+                _destinationPath = "";
             }
         }
     }
 
 
+    //  BIND DATA
+    string _targetPath = "";
+    string _destinationPath = "";
+    string _optionalName = "";
 
-
-    string _adsHidingTargetPath = "";
-    string _adsDestinationPath = "";
-    string _adsName = "";
+    bool _useEncryptionForHiding = false;
+    bool _useEncryptionForVault = false;
+    string _encryptionKey = "";
 
     string _log = "";
+    //  --------------------------------------------
 
+
+
+    //  MANAGERS
     AdsDataManager adsDataManager = new AdsDataManager("members.vsea");
+    //VaultManager vaultManager = new VaultManager();
+    //  --------------------------------------------
 
 
     private void PickAdsPath(MouseEventArgs args, hideTargetType checkType, Action<string> setResult)
@@ -114,33 +147,71 @@
 
 
 
-    
+
+    bool IsInputValid()
+    {
+        if (string.IsNullOrWhiteSpace(_targetPath) ||
+            string.IsNullOrWhiteSpace(_destinationPath))
+        {
+            MessageBox.Show("Complete all data to perform operation");
+            return false;
+        }
+
+        if (_useEncryptionForHiding && string.IsNullOrWhiteSpace(_encryptionKey))
+        {
+            MessageBox.Show("No valid key for files encryption");
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task LogMessage(string msg)
+    {
+        _log = $"{msg}{Environment.NewLine}{_log}";
+        await InvokeAsync(StateHasChanged);
+    }
 
 
     async void ApplyHide()
     {
-        if (string.IsNullOrWhiteSpace(_adsHidingTargetPath) ||
-            string.IsNullOrWhiteSpace(_adsDestinationPath))
-        {
-            MessageBox.Show("Complete all data to perform hiding");
-            return;
-        }
+        if (!IsInputValid()) return;
 
-        // Логгер, который безопасно обновляет UI
-        Action<string> logger = async (msg) =>
-        {
-            _log = $"{msg}{Environment.NewLine}{_log}";
-            await InvokeAsync(StateHasChanged); // ← обновить UI
-        };
+        Action<string> logger = msg => _ = LogMessage(msg);
 
         try
         {
             await Task.Run(() =>
             {
                 if (_targetElementType == hideTargetType.file)
-                    adsDataManager.HideFile(_adsHidingTargetPath, _adsDestinationPath, _adsName, logger);
+                    adsDataManager.HideFile(_targetPath, _destinationPath, _optionalName, logger);
                 else
-                    adsDataManager.HideDir(_adsHidingTargetPath, _adsDestinationPath, _adsName, logger);
+                    adsDataManager.HideDir(_targetPath, _destinationPath, _optionalName, logger);
+            });
+        }
+        catch (Exception ex)
+        {
+            logger($"[ERROR] {ex.Message}");
+        }
+    }
+
+    async void ApplyVault()
+    {
+        if (!IsInputValid()) return;
+        Action<string> logger = msg => _ = LogMessage(msg);
+
+        try
+        {
+            IEnumerable<string> paths = Directory.GetFiles(_targetPath);
+            
+            await Task.Run(() =>
+            {
+                VaultManager.CreateVault(
+                    targetDirectory: _destinationPath, 
+                    paths: paths, 
+                    pass: _useEncryptionForVault ? _encryptionKey : null, 
+                    log: logger
+                );
             });
         }
         catch (Exception ex)
