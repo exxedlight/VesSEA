@@ -1,0 +1,1173 @@
+﻿// All code from: D:\OWN\VesSEA\VesSEA_Client
+// ==========================================
+
+//FormManager/MainFormManager.cs
+using VesSEA_Client.FormManager.Models;
+
+namespace VesSEA_Client.FormManager
+{
+    public enum ResizeArea
+    {
+        None,
+        Top,
+        Bottom,
+        Left,
+        Right,
+        TopLeft,
+        BottomLeft,
+        BottomRight
+    }
+
+    internal class MainFormManager
+    {
+        public static Color FormBackColor = Color.FromArgb(64,64,64);
+        public static Color NavButtonsHoverColor = Color.DimGray;
+
+        private static int NavButtonSize = 25;
+
+        private static readonly Point MinFormSize = new Point(690, 450);
+
+        public static (Cursor, ResizeArea) GetCursorState(Point CursorOnFormLocation, Size FormSize)
+        {
+            //  nav-buttons check
+            if(
+                (CursorOnFormLocation.X >= FormSize.Width - NavButtonSize*3 && CursorOnFormLocation.Y <= 2) ||
+                (CursorOnFormLocation.X >= FormSize.Width - 2 && CursorOnFormLocation.Y < NavButtonSize)
+                )
+                return (Cursors.Default, ResizeArea.None);
+
+
+            //  --  2-side
+            if (CursorOnFormLocation.X <= 2 && CursorOnFormLocation.Y <= 2)  //  top-left
+                return (Cursors.SizeNWSE, ResizeArea.TopLeft);
+            
+            else if (CursorOnFormLocation.X <= 2 && CursorOnFormLocation.Y >= FormSize.Height - 2)    //  bottom-left
+                return (Cursors.SizeNESW, ResizeArea.BottomLeft);
+            
+            else if (CursorOnFormLocation.X >= FormSize.Width - 2 && CursorOnFormLocation.Y >= FormSize.Height - 2) //  bottom-right
+                return (Cursors.SizeNWSE, ResizeArea.BottomRight);
+            
+
+            //  -- 1-side
+            else if (CursorOnFormLocation.X <= 2)
+                return (Cursors.SizeWE, ResizeArea.Left);
+            
+            else if(CursorOnFormLocation.X >= FormSize.Width - 2)
+                return (Cursors.SizeWE, ResizeArea.Right);
+            
+            else if (CursorOnFormLocation.Y <= 2)
+                return (Cursors.SizeNS, ResizeArea.Top);
+            
+            else if (CursorOnFormLocation.Y >= FormSize.Height - 2)
+                return (Cursors.SizeNS, ResizeArea.Bottom);
+            
+            else
+                return (Cursors.Default, ResizeArea.None);
+        }
+    
+        public static ResizeCalculationOutput GetResizeParameters(ResizeCalculationInputData resizeParams)
+        {
+            int deltaX = resizeParams.currentCursorLocation.X - resizeParams.prevCursorLocation.X;
+            int deltaY = resizeParams.currentCursorLocation.Y - resizeParams.prevCursorLocation.Y;
+
+            Point newLocation = resizeParams.CurrentFormLocation;
+            Size newSize = resizeParams.CurrentFormSize;
+
+            switch (resizeParams.resizeArea)
+            {
+                case ResizeArea.Top:
+                    newLocation = new Point(resizeParams.CurrentFormLocation.X, resizeParams.CurrentFormLocation.Y + deltaY);
+                    newSize = new Size(resizeParams.CurrentFormSize.Width, resizeParams.CurrentFormSize.Height - deltaY);
+                    break;
+
+                case ResizeArea.Bottom:
+                    newSize = new Size(resizeParams.CurrentFormSize.Width, resizeParams.CurrentFormSize.Height + deltaY);
+                    break;
+
+                case ResizeArea.Left:
+                    newLocation = new Point(resizeParams.CurrentFormLocation.X + deltaX, resizeParams.CurrentFormLocation.Y);
+                    newSize = new Size(resizeParams.CurrentFormSize.Width - deltaX, resizeParams.CurrentFormSize.Height);
+                    break;
+
+                case ResizeArea.Right:
+                    newSize = new Size(resizeParams.CurrentFormSize.Width + deltaX, resizeParams.CurrentFormSize.Height);
+                    break;
+
+                case ResizeArea.TopLeft:
+                    newSize = new Size(resizeParams.CurrentFormSize.Width - deltaX, resizeParams.CurrentFormSize.Height - deltaY);
+                    newLocation = new Point(resizeParams.CurrentFormLocation.X + deltaX, resizeParams.CurrentFormLocation.Y + deltaY);
+                    break;
+
+                case ResizeArea.BottomLeft:
+                    newSize = new Size(resizeParams.CurrentFormSize.Width - deltaX, resizeParams.CurrentFormSize.Height + deltaY);
+                    newLocation = new Point(resizeParams.CurrentFormLocation.X + deltaX, resizeParams.CurrentFormLocation.Y);
+                    break;
+
+                case ResizeArea.BottomRight:
+                    newSize = new Size(resizeParams.CurrentFormSize.Width + deltaX, resizeParams.CurrentFormSize.Height + deltaY);
+                    break;
+
+                case ResizeArea.None:
+                    break;
+            }
+
+            // Min size check
+            if (newSize.Width < MinFormSize.X) { newSize.Width = MinFormSize.X; newLocation.X = resizeParams.CurrentFormLocation.X; }
+            if (newSize.Height < MinFormSize.Y) { newSize.Height = MinFormSize.Y; newLocation.Y = resizeParams.CurrentFormLocation.Y; }
+
+            //  Location limit
+            //if (newLocation.X + newSize.Width - 100 < 0) newLocation.X = resizeParams.CurrentFormLocation.X;
+            //if (newLocation.Y < 0) newLocation.Y = 0;
+            //if(newLocation.X + 100 > Screen.PrimaryScreen.Bounds.Width) newLocation.X = 
+
+            return new ResizeCalculationOutput
+            {
+                newCursorLocation = resizeParams.currentCursorLocation,
+                newFormLocation = newLocation,
+                newFormSize = newSize
+            };
+        }
+    }
+}
+
+
+//FormManager/Models/ResizeCalculationInputData.cs
+namespace VesSEA_Client.FormManager.Models
+{
+    public class ResizeCalculationInputData
+    {
+        public Point currentCursorLocation { get; set; }
+        public Point prevCursorLocation { get; set; }
+        public Point CurrentFormLocation { get; set; }
+        public Size CurrentFormSize { get; set; }
+        public ResizeArea resizeArea { get; set; }
+    }
+}
+
+
+//FormManager/Models/ResizeCalculationOutput.cs
+namespace VesSEA_Client.FormManager.Models
+{
+    public class ResizeCalculationOutput
+    {
+        public Point newCursorLocation { get; set; }
+        public Point newFormLocation { get; set; }
+        public Size newFormSize { get; set; }
+    }
+}
+
+
+//MainForm.cs
+using Microsoft.AspNetCore.Components.WebView.WindowsForms;
+using Microsoft.Extensions.DependencyInjection;
+using VesSEA_Client.FormManager;
+using VesSEA_Client.FormManager.Models;
+using VesSEA_Client.Razor;
+using VesSEA_Client.RazorData;
+
+namespace VesSEA_Client
+{
+    public partial class MainForm : Form
+    {
+        private int ScreenWidth;
+        private int ScreenHeight;
+
+        public MainForm()
+        {
+            InitializeComponent();
+
+            var services = new ServiceCollection();
+            services.AddWindowsFormsBlazorWebView();
+            services.AddSingleton<LayoutStates>();
+
+            blazorWebView.HostPage = "wwwroot\\index.html";
+            blazorWebView.Services = services.BuildServiceProvider();
+            blazorWebView.RootComponents.Add<FormLayout>("#app");
+
+            ScreenWidth = Screen.PrimaryScreen!.Bounds.Width;
+            ScreenHeight = Screen.PrimaryScreen!.Bounds.Height;
+
+            //  Nav buttons common events
+            MinimizeButton.MouseEnter += NavButton_MouseEnter!;
+            MinimizeButton.MouseLeave += NavButton_MouseLeave!;
+
+            MaximizeButton.MouseEnter += NavButton_MouseEnter!;
+            MaximizeButton.MouseLeave += NavButton_MouseLeave!;
+
+            CloseButton.MouseLeave += NavButton_MouseLeave!;
+        }
+
+        private bool isDragging = false;
+        private bool canResize = false;
+        private bool isResizing = false;
+        private Point dragStartLocation;
+
+        private ResizeArea resizeArea = ResizeArea.None;
+
+
+        //  --- WINDOW DRAG/RESIZE LOGIC
+        private void MainForm_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                if (canResize)
+                {
+                    isResizing = true;
+                    dragStartLocation = this.PointToScreen(e.Location);
+                }
+                else
+                {
+                    isDragging = true;
+                    dragStartLocation = e.Location;
+                }
+            }
+        }
+
+        private void MainForm_MouseUp(object sender, MouseEventArgs e)
+        {
+            //  Finish resize
+            if (isResizing)
+            {
+                isResizing = false;
+                return;
+            }
+
+            //  Cursor on screen position
+            Point currentLocation = this.PointToScreen(e.Location);
+
+            //  Right border finish, open window on RIGHT screen`s half
+            if (currentLocation.X >= ScreenWidth - 2)
+            {
+                this.Size = new Size(ScreenWidth / 2, ScreenHeight);
+                this.Location = new Point(ScreenWidth / 2, 0);
+            }
+            //  Left border finish, open window on LEFT screen`s half
+            if (currentLocation.X <= 0)
+            {
+                this.Size = new Size(ScreenWidth / 2, ScreenHeight);
+                this.Location = new Point(0, 0);
+            }
+            //  Top border finish, maximize window, if already not
+            if (currentLocation.Y <= 0 && this.WindowState != FormWindowState.Maximized)
+            {
+                MaximizeButton_Click(null!, null!);
+            }
+
+            //  return primary back color and reset flags
+            this.BackColor = MainFormManager.FormBackColor;
+            isDragging = false;
+        }
+
+        private void MainForm_MouseMove(object sender, MouseEventArgs e)
+        {
+            //  RESIZE LOGIC
+            if (isResizing)
+            {
+                ResizeCalculationOutput resizeResponse = MainFormManager.GetResizeParameters(new ResizeCalculationInputData
+                {
+                    currentCursorLocation = this.PointToScreen(e.Location),
+                    CurrentFormLocation = this.Location,
+                    CurrentFormSize = this.Size,
+                    prevCursorLocation = dragStartLocation,
+                    resizeArea = resizeArea
+                });
+                this.Size = resizeResponse.newFormSize;
+                this.Location = resizeResponse.newFormLocation;
+                dragStartLocation = resizeResponse.newCursorLocation;
+                return;
+            }
+
+            //  Points
+            Point CursorOnScreenLocation = this.PointToScreen(e.Location);
+            Point CursorOnFormLocation = e.Location;
+
+            //  RESIZE STATE CHECK
+            var ResizeState = MainFormManager.GetCursorState(CursorOnFormLocation, this.Size);
+            this.Cursor = ResizeState.Item1;
+            resizeArea = ResizeState.Item2;
+            canResize = this.Cursor != Cursors.Default;
+
+            //  DRAG LOGIC
+            if (isDragging)
+            {
+                Point newLocation = this.PointToScreen(e.Location);
+                newLocation.Offset(-dragStartLocation.X, -dragStartLocation.Y);
+                this.Location = newLocation;
+
+                if (
+                    CursorOnScreenLocation.X >= ScreenWidth - 2 ||
+                    CursorOnScreenLocation.X <= 0 ||
+                    CursorOnScreenLocation.Y <= 0)
+                {
+                    this.BackColor = Color.DarkOrange;
+
+                }
+                else
+                {
+                    this.BackColor = MainFormManager.FormBackColor;
+                }
+            }
+        }
+
+        //  --- --- ---
+
+
+
+
+        // --- NAVIGATION PANEL
+
+        // Close button
+        private void CloseButton_Click(object sender, EventArgs e) => Application.Exit();
+        private void CloseButton_MouseEnter(object sender, EventArgs e) => CloseButton.BackColor = Color.Red;
+
+
+        // Common
+        private void NavButton_MouseEnter(object sender, EventArgs e) => (sender as Label)!.BackColor = MainFormManager.NavButtonsHoverColor;
+        private void NavButton_MouseLeave(object sender, EventArgs e) => (sender as Label)!.BackColor = MainFormManager.FormBackColor;
+
+
+        private void MinimizeButton_Click(object sender, EventArgs e) => this.WindowState = FormWindowState.Minimized;
+        private void MainForm_MouseLeave(object sender, EventArgs e) => this.Cursor = Cursors.Default;
+
+
+        // Maximize / Minimize button
+
+        private void MaximizeButton_Click(object sender, EventArgs e)
+        {
+            if (this.WindowState == FormWindowState.Maximized)
+            {
+                this.WindowState = FormWindowState.Normal;
+                MaximizeButton.Text = "▢";
+            }
+            else
+            {
+                this.WindowState = FormWindowState.Maximized;
+                MaximizeButton.Text = "❒";
+            }
+        }
+        
+
+        //  --- --- ---
+
+
+    }
+}
+
+
+//MainForm.Designer.cs
+namespace VesSEA_Client
+{
+    partial class MainForm
+    {
+        /// <summary>
+        ///  Required designer variable.
+        /// </summary>
+        private System.ComponentModel.IContainer components = null;
+
+        /// <summary>
+        ///  Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        ///  Required method for Designer support - do not modify
+        ///  the contents of this method with the code editor.
+        /// </summary>
+        private void InitializeComponent()
+        {
+            blazorWebView = new Microsoft.AspNetCore.Components.WebView.WindowsForms.BlazorWebView();
+            CloseButton = new Label();
+            MaximizeButton = new Label();
+            MinimizeButton = new Label();
+            SuspendLayout();
+            // 
+            // blazorWebView
+            // 
+            blazorWebView.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            blazorWebView.Location = new Point(2, 25);
+            blazorWebView.Name = "blazorWebView";
+            blazorWebView.Size = new Size(686, 741);
+            blazorWebView.StartPath = "/";
+            blazorWebView.TabIndex = 0;
+            blazorWebView.Text = "blazorWebView1";
+            // 
+            // CloseButton
+            // 
+            CloseButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            CloseButton.BackColor = Color.FromArgb(64, 64, 64);
+            CloseButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            CloseButton.ForeColor = SystemColors.ButtonHighlight;
+            CloseButton.Location = new Point(665, 0);
+            CloseButton.Name = "CloseButton";
+            CloseButton.Size = new Size(25, 25);
+            CloseButton.TabIndex = 4;
+            CloseButton.Text = "✕";
+            CloseButton.TextAlign = ContentAlignment.MiddleCenter;
+            CloseButton.Click += CloseButton_Click;
+            CloseButton.MouseEnter += CloseButton_MouseEnter;
+            // 
+            // MaximizeButton
+            // 
+            MaximizeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MaximizeButton.BackColor = Color.FromArgb(64, 64, 64);
+            MaximizeButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            MaximizeButton.ForeColor = SystemColors.ButtonHighlight;
+            MaximizeButton.Location = new Point(640, 0);
+            MaximizeButton.Name = "MaximizeButton";
+            MaximizeButton.Size = new Size(25, 25);
+            MaximizeButton.TabIndex = 5;
+            MaximizeButton.Text = "▢";
+            MaximizeButton.TextAlign = ContentAlignment.MiddleCenter;
+            MaximizeButton.Click += MaximizeButton_Click;
+            // 
+            // MinimizeButton
+            // 
+            MinimizeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MinimizeButton.BackColor = Color.FromArgb(64, 64, 64);
+            MinimizeButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            MinimizeButton.ForeColor = SystemColors.ButtonHighlight;
+            MinimizeButton.Location = new Point(615, 0);
+            MinimizeButton.Name = "MinimizeButton";
+            MinimizeButton.Size = new Size(25, 25);
+            MinimizeButton.TabIndex = 6;
+            MinimizeButton.Text = "━";
+            MinimizeButton.TextAlign = ContentAlignment.MiddleCenter;
+            MinimizeButton.Click += MinimizeButton_Click;
+            // 
+            // MainForm
+            // 
+            AutoScaleDimensions = new SizeF(7F, 15F);
+            AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.FromArgb(64, 64, 64);
+            ClientSize = new Size(690, 768);
+            Controls.Add(MinimizeButton);
+            Controls.Add(MaximizeButton);
+            Controls.Add(CloseButton);
+            Controls.Add(blazorWebView);
+            FormBorderStyle = FormBorderStyle.None;
+            MinimumSize = new Size(690, 768);
+            Name = "MainForm";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "VesSEA";
+            MouseDown += MainForm_MouseDown;
+            MouseLeave += MainForm_MouseLeave;
+            MouseMove += MainForm_MouseMove;
+            MouseUp += MainForm_MouseUp;
+            ResumeLayout(false);
+        }
+
+        #endregion
+
+        private Microsoft.AspNetCore.Components.WebView.WindowsForms.BlazorWebView blazorWebView;
+        private Label CloseButton;
+        private Label MaximizeButton;
+        private Label MinimizeButton;
+    }
+}
+
+
+//Program.cs
+namespace VesSEA_Client
+{
+    internal static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            ApplicationConfiguration.Initialize();
+            Application.Run(new MainForm());
+        }
+    }
+}
+
+//Razor/ADS/ADSMain.razor.css
+.ads-scope{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+}
+
+.ads-header {
+    width: calc(100% - 70px);
+    height: 10%;
+    text-align: left;
+    font-weight: bold;
+    font-style: italic;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 5px rgba(238, 130, 238, 0.611);
+    margin-left: 70px;
+    padding-left: 15px;
+    border-radius: 20px;
+    background: linear-gradient(to right, rgba(255,255,255,.1), transparent);
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    font-size: 3em;
+    overflow: hidden;
+    align-self: flex-start;
+}
+
+.ads-wrapper{
+    background-color: rgba(0, 0, 0, 0.1);
+    width: 100%;
+    height: 90%;
+    border-radius: 20px;
+    padding: 10px;
+    position: relative;
+
+    padding-top: 60px;
+    overflow: hidden;
+}
+
+.hider-opener,
+.watcher-opener{
+    position: absolute;
+    top: 10px;
+
+    button{
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 150px;
+        padding: 3px 10px;
+        border-right: none;
+        border-bottom: none;
+        background: linear-gradient(to right bottom, rgb(62, 100, 62), transparent);
+        border-color: transparent;
+
+        img{
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgb(131, 78, 119);
+            padding: 2px;
+            border-radius: 100%;
+            filter: invert(.8);
+        }
+
+        &:hover{
+            font-size: 1.05em;
+            border-color: violet;
+            padding-right: 20px;
+            img{
+                filter: invert();
+            }
+        }
+    }
+}
+
+.hider-opener{
+    left: 10px;
+}
+.watcher-opener{
+    right: 10px;
+}
+
+.content{
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 20px;
+    padding: 15px;
+    border: 2px solid rgb(122, 76, 95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+}
+
+//Razor/ADS/Hider/Hider.razor.css
+h2{
+    width: 100%;
+    text-align: center;
+    font-size: 2em;
+    border: 2px solid silver;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    font-style: italic;
+    margin-bottom: 10px;
+    background: linear-gradient(to right, transparent, rgba(41, 41, 41, 0.5), transparent);
+}
+
+.hider-container{
+    border-radius: 20px;
+    padding: 15px;
+    height: 100%;
+    width: 100%;
+    background-color: rgba(88, 51, 73, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
+.main-picker{
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    .row{
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: 20px;
+
+        label{
+            font-style: italic;
+            width: 50%;
+        }
+    }
+
+    input{
+        margin-top: 5px;
+        width: 100%;
+        background-color: black;
+        border-radius: 15px;
+        padding: 2px 10px;
+        outline: none;
+    }
+}
+
+
+.pick-button{
+    width: 100px;
+}
+
+.file-hider{
+    margin-top: 20px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    
+    label{
+        padding-left: 20px;
+        font-style: italic;
+    }
+    .row{
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+
+        #pathToHidingInput{
+            width: 70%;
+            outline: none;
+        }
+        #adsNameInput{
+            width: 30%;
+        }
+        p{
+            margin-top: 5px;
+            font-weight: 800;
+            padding: 0 5px;
+        }
+
+        label{
+            width: 50%;
+        }
+    }
+}
+
+.options-controls{
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 30%;
+    height: 75%;
+    padding: 10px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.pass-input{
+    margin-bottom: 50px;
+    width: 100%;
+
+    label{
+        width: 100%;
+        font-style: italic;
+        margin: 0;
+        text-align: right;
+    }
+    input{
+        width: 100%;
+        background-color: rgba(0,0,0,.2);
+        text-align: center;
+    }
+}
+
+.apply-button{
+    width: 100%;
+    height: 50px;
+    margin-bottom: 5px;
+    font-size: 1.6em;
+    font-weight: 800;
+    border: 1px solid silver;
+    border-bottom: none;
+    border-right: none;
+    background: linear-gradient(to right bottom, rgb(62, 100, 62), transparent);
+
+    &:hover{
+        background: linear-gradient(to left bottom, rgb(62, 100, 62), transparent);
+        font-size: 1.8em;
+    }
+}
+.crypt-option{
+    align-self: flex-end;
+    input{
+        width: 15px;
+        height: 15px;
+    }
+}
+
+
+.log-textarea{
+    align-self: flex-start;
+    width: 70%;
+    margin-top: 10px;
+    border-radius: 15px;
+    height: 80%;
+    background-color: rgba(0,0,0,.5);
+    color: silver;
+    padding: 15px;
+    resize: none;
+}
+#log-label{
+    width: 100%;
+    text-align: left;
+    padding-left: 20px;
+    font-style: italic;
+    margin-top: 10px;
+}
+
+//Razor/ADS/Watcher/Watcher.razor.css
+.watcher-wrapper{
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    padding: 5px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.member-picker{
+    height: 100%;
+    width: 30%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.selectors{
+    height: 10%;
+    overflow: hidden;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    #main-select{
+        width: 100%;
+    }
+    .checkboxes{
+        width: 100%;
+        margin-top: 5px;
+
+        label{
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            font-size: .9em;
+            input{
+                margin-right: 5px;
+            }
+        }
+    }
+}
+.path-picker{
+    background-color: rgba(255,255,255,.05);
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    border-radius: 10px;
+    overflow-y: auto;
+
+    label{
+        width: 100%;
+        padding: 0 5px;
+        border-radius: 5px;
+        margin-bottom: 2px;
+        background: linear-gradient(to right, black, transparent);
+        border: 1px solid transparent;
+        font-size: .8em;
+
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        &:hover{
+            border-color: silver;
+            background: linear-gradient(to right, black, black, transparent);
+        }
+    }
+}
+
+.selector-buttons{
+    margin-top: 10px;
+    width: 100%;
+    font-size: 1.05em;
+
+    &:hover{
+        background-color: transparent;
+        box-shadow: 0 0 10px 1px rgba(238, 130, 238, 0.6);
+    }
+}
+#key-input{
+    width: 100%;
+    text-align: center;
+}
+
+
+
+
+
+
+
+
+
+
+
+.preview-content{
+    align-self: flex-start;
+    background: radial-gradient(rgba(211, 90, 161, 0.3), transparent);
+    max-height: 100%;
+    width: calc(70% - 5px);
+    padding: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    overflow-y: auto;
+}
+
+.preview-item{
+    width: calc(128px + 10px);
+    height: max-content;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 5px;
+    background-color: rgba(0,0,0,.5);
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    overflow: hidden;
+
+    &:hover{
+        border-color: orange;
+    }
+}
+.preview-image{
+    width: 128px;
+    height: 128px;
+    background: linear-gradient(to top, black, transparent);
+    border-radius: 10px;
+    border: 1px solid silver;
+    margin-bottom: 5px;
+}
+.preview-text{
+    width: 100%;
+    height: 30px;
+    overflow: hidden;
+    border-radius: 5px;
+    padding: 5px;
+    font-size: .75em;
+    word-break: break-all;
+    word-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+
+
+
+//RazorData/LayoutStates.cs
+namespace VesSEA_Client.RazorData
+{
+    public enum ContentArea
+    {
+        None,
+        ADS,
+        Encryption
+    }
+
+    public class LayoutStates
+    {
+        public event Action? OnChange;
+
+        
+        public ContentArea contentArea { get; set; } = ContentArea.ADS;
+
+
+
+        public void NotifyStateChanged() => OnChange?.Invoke();
+    }
+}
+
+
+//wwwroot/css/app.css
+html, body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    color: white;
+    transition: .2s;
+
+    &::-webkit-scrollbar{
+        background-color: black;
+        width: 5px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: silver;
+        border-radius: 20px;
+    }
+}
+
+button {
+    background-color: transparent;
+    border-radius: 10px;
+    padding: 5px;
+    border: 1px solid silver;
+    
+    &:hover{
+        background-color: rgba(255,255,255,.3);
+        cursor: pointer;
+    }
+}
+
+input{
+    margin-top: 5px;
+    background-color: black;
+    border-radius: 10px;
+    padding: 2px 10px;
+}
+select{
+    background-color: black;
+    border-radius: 10px;
+    width: 100px;
+    text-align: center;
+}
+
+html {
+    width: 100vw;
+    height: 100vh;
+    padding: 5px;
+}
+
+body {
+    background-color: black;
+    color: white;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-width: 100%;
+}
+
+#app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+}
+
+//wwwroot/css/style.css
+.container{
+	border: 1px solid silver;
+	border-radius: 20px;
+	padding: 10px;
+	height: 100%;
+}
+
+#main-menu{
+	position: relative;
+
+	width: 20%;
+	min-width: 250px;
+
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+
+	border-top: none;
+	border-left: none;
+
+	margin-right: 10px;
+	padding-top: 50px;
+
+	.menu-button{
+		width: 100%;
+		height: 40px;
+		border-radius: 10px;
+		padding: 5px;
+		margin-bottom: 5px;
+		background-color: transparent;
+		border: 1px solid silver;
+		font-size: 1em;
+
+		box-shadow: 0 0 2px white, 2px 2px 10px rgba(238, 130, 238, 0.411);
+
+		&:hover{
+			background-color: rgba(255,255,255,.3);
+			cursor: pointer;
+		}
+	}
+}
+#content{
+	position: relative;
+	width: 100%;
+
+	box-shadow: 0 0 5px violet;
+
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+
+	border-right: none;
+	border-bottom: none;
+	background-color: rgba(0,0,0,.5);
+
+	overflow: hidden;
+}
+
+.close-button{
+	position: absolute;
+	top: 5px;
+	right: 5px;
+	width: 35px;
+	height: 35px;
+	border-radius: 100%;
+	padding: 3px;
+
+	&:hover{
+		background-color: black;
+		box-shadow: 0 0 10px red;
+		font-size: 1.1em;
+	}
+}
+
+#show-main-menu-button{
+	position: absolute;
+	z-index: 1;
+	top: 20px;
+	left: 20px;
+
+	width: 45px;
+	height: 45px;
+	padding: 0;
+
+	border-color: rgba(255,255,255,.3);
+
+	img{
+		width: 30px;
+		height: 30px;
+		object-fit: contain;
+		filter: invert();
+		opacity: .7;
+	}
+
+	&:hover{
+		background-color: transparent;
+		border-color: rgba(255,255,255, 1);
+		border-radius: 100%;
+
+		img{
+			opacity: 1;
+		}
+	}
+}
+
+.content-live-wallpaper{
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	object-fit:cover;
+	z-index: -1;
+	border-radius: 30px;
+	opacity: .15;
+	filter: saturate(.5);
+}
+
+//wwwroot/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VesSEA_Client</title>
+    <base href="/" />
+    <link href="css/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="css/app.css" rel="stylesheet" />
+    <link href="css/style.css" rel="stylesheet" />
+    <link href="VesSEA_Client.styles.css" rel="stylesheet" />
+</head>
+
+<body>
+
+    <div id="app">Loading...</div>
+
+    <!--<div id="blazor-error-ui" data-nosnippet>
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>-->
+
+    <script src="_framework/blazor.webview.js"></script>
+
+</body>
+
+</html>
+

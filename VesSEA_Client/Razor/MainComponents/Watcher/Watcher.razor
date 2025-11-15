@@ -1,5 +1,8 @@
-﻿@using VesSEA_Lib.Managers
+﻿@using System.Diagnostics
+@using VesSEA_Lib.Managers
 @using VesSEA_Lib.Models
+@using VesSEA_Lib
+
 <div class="watcher-wrapper">
 
 
@@ -40,7 +43,7 @@
     <div class="preview-content">
         @if (_selectedFile != null)
         {
-            <div class="preview-item">
+            <div class="preview-item" @ondblclick="() => OpenFileFromADS(_selectedFile)">
                 <img class="preview-image" src="@GetPreviewDataUrl(_selectedFile)" />
                 <label class="preview-text">@_selectedFile.VesSeaPath</label>
             </div>
@@ -49,7 +52,7 @@
         {
             @foreach (var file in _selectedDir.Files)
             {
-                <div class="preview-item">
+                <div class="preview-item" @ondblclick="() => OpenFileFromADS(file)">
                     <img class="preview-image" src="@GetPreviewDataUrl(file)" />
                     <label class="preview-text">@file.VesSeaPath</label>
                 </div>
@@ -59,7 +62,7 @@
         {
             @foreach (var item in _selectedVault)
             {
-                <div class="preview-item">
+                <div class="preview-item" @ondblclick="() => OpenFileFromVault(item)">
                     <img class="preview-image" src="@GetPreviewDataUrlFromVault(item)" />
                     <label class="preview-text">@item.Name</label>
                 </div>
@@ -102,6 +105,10 @@
     string _selectedVaultPath = "";
 
     string _vaultKey = "";
+
+
+
+    string _tempDir => AppPaths.TempDirectoryPath;
 
     protected override void OnInitialized()
     {
@@ -206,5 +213,69 @@
             return "/icons/file-types/unknown.png";
 
         return $"data:image/png;base64,{Convert.ToBase64String(item._preview)}";
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+    async Task OpenFileFromADS(FileMeta file)
+    {
+        if (string.IsNullOrEmpty(file?.OriginalPath) || string.IsNullOrEmpty(file.VesSeaPath))
+            return;
+
+        Directory.CreateDirectory(_tempDir);
+        string tempPath = Path.Combine(_tempDir, Path.GetFileName(file.OriginalPath));
+
+        try
+        {
+            // Вилучаємо з ADS у тимчасовий файл
+            adsDataManager.ExtractFile(file.VesSeaPath, tempPath);
+
+            // Відкриваємо його системно
+            Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to open file:\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    async Task OpenFileFromVault(VaultItem item)
+    {
+        if (item == null || string.IsNullOrEmpty(item.Name))
+            return;
+
+        // Завантажуємо вміст у пам’ять
+        VaultItem fullItem = VaultManager.ReadFileContent(_selectedVaultPath, item, _vaultKey);
+        if (fullItem._content == null || fullItem._content.Length == 0)
+        {
+            MessageBox.Show("File content is empty or decryption failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        Directory.CreateDirectory(_tempDir);
+        string tempPath = Path.Combine(_tempDir, item.Name);
+
+        try
+        {
+            // Зберігаємо у Temp
+            File.WriteAllBytes(tempPath, fullItem._content);
+
+            // Відкриваємо системно
+            Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to open vault item:\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 }

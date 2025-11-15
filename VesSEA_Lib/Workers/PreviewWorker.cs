@@ -12,9 +12,9 @@ namespace VesSEA_Lib.Workers
     public static class PreviewWorker
     {
 
-        private static readonly string PreviewBaseIconsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Icons");
-        private static readonly string TempDirectoryPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Temp");
-        private static readonly string PreviewsFolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Previews");
+        private static string TempDirectoryPath = AppPaths.TempDirectoryPath;
+        private static string PreviewsFolderPath = AppPaths.PreviewsFolderPath;
+        private static string PreviewBaseIconsPath = AppPaths.PreviewBaseIconsPath;
 
         public static string? MakeFromRealPath(string? path, int size = 128)
         {

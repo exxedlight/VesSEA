@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using VesSEA_Client.FormManager;
 using VesSEA_Client.FormManager.Models;
 using VesSEA_Client.Razor;
-using VesSEA_Client.RazorData;
 
 namespace VesSEA_Client
 {
@@ -18,7 +17,7 @@ namespace VesSEA_Client
 
             var services = new ServiceCollection();
             services.AddWindowsFormsBlazorWebView();
-            services.AddSingleton<LayoutStates>();
+            //services.AddSingleton<LayoutStates>();
 
             blazorWebView.HostPage = "wwwroot\\index.html";
             blazorWebView.Services = services.BuildServiceProvider();

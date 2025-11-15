@@ -81,7 +81,17 @@ namespace VesSEA_Lib.Managers
         {
             // 1. Find record
             var meta = AdsRepo.Files.FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
-            if (meta == null) throw new ArgumentException("No file in config", nameof(vesSeaPath));
+            if (meta == null)
+            {
+                foreach (var dir in AdsRepo.Dirs)
+                {
+                    meta = dir.Files.FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
+                    if (meta != null) break;
+                }
+            }
+            
+            if(meta == null)                 
+                throw new ArgumentException("No file in config", nameof(vesSeaPath));
 
             // 2. Extract + delete ADS
             AdsWorker.ExtractFile(vesSeaPath, targetPath);

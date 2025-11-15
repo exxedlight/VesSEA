@@ -1,39 +1,9 @@
-@using VesSEA_Client.Razor.ADS
 @using VesSEA_Client.Razor.Common
-@using VesSEA_Client.Razor.Encryption
-@using VesSEA_Client.RazorData
 
-@inject LayoutStates layoutStates
 
 <MainMenu/>
 
 <div class="container" id="content">
     <video class="content-live-wallpaper" src="media/content_live_wallpaper.mp4" autoplay loop muted type="video/mp4" />
-
-    @if(layoutStates.contentArea == ContentArea.ADS)
-    {
-        <ADSMain/>
-    }
-    else if(layoutStates.contentArea == ContentArea.Encryption)
-    {
-        <EncryptionMain/>
-    }
-    else
-    {
-        <p>None...</p>
-    }
-
+    <VesSEA_Client.Razor.MainComponents.MainContainer/>
 </div>
-
-@code{
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        layoutStates.OnChange += StateHasChanged;
-    }
-
-    public void Dispose()
-    {
-        layoutStates.OnChange -= StateHasChanged;
-    }
-}
