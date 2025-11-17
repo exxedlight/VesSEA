@@ -154,3 +154,28 @@
 }
 
 
+.items-context-menu {
+    position: fixed;
+    background: #1b1b1bd2; 
+    border: 1px solid silver; 
+    border-radius: 5px;
+    z-index: 1000; 
+    padding: 5px 0;
+    min-width: 100px;
+    
+    .context-btn{
+        &:hover{
+            background-color: rgba(255,255,255,.2);
+        }
+    }
+}
+
+.context-menu-back{
+    position: fixed;
+    top:0;
+    left:0;
+    width:100vw;
+    height:100vh;
+    z-index:999;
+    background-color: rgba(0,0,0,.3);
+}

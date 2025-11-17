@@ -1,9 +1,4 @@
-﻿@using System.Diagnostics
-@using VesSEA_Lib.Managers
-@using VesSEA_Lib.Models
-@using VesSEA_Lib
-
-<div class="watcher-wrapper">
+﻿<div class="watcher-wrapper">
 
 
     <div class="member-picker">
@@ -43,7 +38,10 @@
     <div class="preview-content">
         @if (_selectedFile != null)
         {
-            <div class="preview-item" @ondblclick="() => OpenFileFromADS(_selectedFile)">
+            <div class="preview-item"
+                 @oncontextmenu:preventDefault
+                 @oncontextmenu="e => ShowContextMenuForFile(_selectedFile, e)"
+                 @ondblclick="() => OpenFileFromADS(_selectedFile)">
                 <img class="preview-image" src="@GetPreviewDataUrl(_selectedFile)" />
                 <label class="preview-text">@_selectedFile.VesSeaPath</label>
             </div>
@@ -52,7 +50,10 @@
         {
             @foreach (var file in _selectedDir.Files)
             {
-                <div class="preview-item" @ondblclick="() => OpenFileFromADS(file)">
+                <div class="preview-item"
+                     @oncontextmenu:preventDefault
+                     @oncontextmenu="e => ShowContextMenuForFile(file, e)"
+                     @ondblclick="() => OpenFileFromADS(file)">
                     <img class="preview-image" src="@GetPreviewDataUrl(file)" />
                     <label class="preview-text">@file.VesSeaPath</label>
                 </div>
@@ -62,7 +63,10 @@
         {
             @foreach (var item in _selectedVault)
             {
-                <div class="preview-item" @ondblclick="() => OpenFileFromVault(item)">
+                <div class="preview-item"
+                     @oncontextmenu:preventDefault
+                     @oncontextmenu="e => ShowContextMenuForVault(item, e)"
+                     @ondblclick="() => OpenFileFromVault(item)">
                     <img class="preview-image" src="@GetPreviewDataUrlFromVault(item)" />
                     <label class="preview-text">@item.Name</label>
                 </div>
@@ -74,208 +78,22 @@
         }
     </div>
 
+    @if (_showContextMenu)
+    {
+        <div class="items-context-menu" style="@ContextMenuStyle">
+            @if (_contextFile != null)
+            {
+                <div class="context-btn" @onclick="DeleteFileFromADS" style="padding: 5px; cursor: pointer;">Delete</div>
+                <div class="context-btn" @onclick="ExtractFileFromADS" style="padding: 5px; cursor: pointer;">Extract</div>
+            }
+            else if (_contextVaultItem != null)
+            {
+                <div class="context-btn" @onclick="ExtractVaultItem" style="padding: 5px; cursor: pointer;">Extract</div>
+                <div class="context-btn" @onclick="ExtractAllVaultItems" style="padding: 5px; cursor: pointer;">Extract all</div>
+            }
+        </div>
+
+        <div class="context-menu-back" @onclick="HideContextMenu"></div>
+    }
+
 </div>
-
-
-
-
-
-
-@code {
-    enum WatchType { dir, file }
-
-    AdsDataManager adsDataManager = new AdsDataManager("members.vsea");
-    List<string>? _items;
-
-
-    WatchType currentWatchType = WatchType.dir;
-    WatchType CurrentWatchType
-    {
-        get => currentWatchType;
-        set
-        {
-            currentWatchType = value;
-            LoadItems(); // ← обновляем список при смене типа
-        }
-    }
-
-    FileMeta? _selectedFile;
-    DirMeta? _selectedDir;
-    List<VaultItem> _selectedVault = new List<VaultItem>();
-    string _selectedVaultPath = "";
-
-    string _vaultKey = "";
-
-
-
-    string _tempDir => AppPaths.TempDirectoryPath;
-
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        LoadItems();
-    }
-
-
-    private void LoadItems()
-    {
-        _items = CurrentWatchType switch
-        {
-            WatchType.file => adsDataManager.GetAllFiles().Select(f => f.VesSeaPath).ToList(),
-            WatchType.dir => adsDataManager.GetAllDirs().Select(d => d.VesSeaPath).ToList(),
-            _ => new List<string>()
-        };
-    }
-
-    void OnPathClick(string vesSeaPath)
-    {
-        // Сначала ищем как файл
-        _selectedFile = adsDataManager.GetAllFiles().FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
-        if (_selectedFile != null)
-        {
-            _selectedDir = null;
-            _selectedVault.Clear();
-            return;
-        }
-
-        // Потом как папку
-        _selectedDir = adsDataManager.GetAllDirs().FirstOrDefault(d => d.VesSeaPath == vesSeaPath);
-        if (_selectedDir != null)
-        {
-            _selectedFile = null;
-            _selectedVault.Clear();
-        }
-    }
-
-    string? GetPreviewDataUrl(FileMeta meta)
-    {
-        if (string.IsNullOrEmpty(meta.PreviewPath))
-            return null;
-
-        // Полный путь к превьюшке
-        var fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Previews", meta.PreviewPath);
-
-        if (!File.Exists(fullPath))
-            return "/icons/file-types/unknown.png";
-
-        var bytes = File.ReadAllBytes(fullPath);
-        return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
-    }
-
-
-
-
-
-    void OpenVaultClick()
-    {
-        using OpenFileDialog openFileDialog = new OpenFileDialog();
-
-        openFileDialog.Filter = "VesSEA Vaults (*.vsea)|*.vsea";
-        openFileDialog.ValidateNames = true;
-        openFileDialog.CheckFileExists = true;
-        openFileDialog.CheckPathExists = true;
-        openFileDialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-
-        if (openFileDialog.ShowDialog() != DialogResult.OK) return;
-
-        _selectedFile = null;
-        _selectedDir = null;
-
-        _selectedVaultPath = openFileDialog.FileName;
-
-        _selectedVault.Clear();
-
-
-
-        (List<VaultItem>?, string?) _readResult = VaultManager.ReadVaultBase(_selectedVaultPath, _vaultKey);
-
-        if (_readResult.Item1 == null)
-        {
-            MessageBox.Show(
-                "Failed to open the vault.\n\n" +
-                $"-- {_readResult.Item2}",
-                "Cannot Open Vault",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
-            );
-            return;
-        }
-
-        _selectedVault = _readResult.Item1;
-        _selectedFile = null;
-        _selectedDir = null;
-        StateHasChanged();
-    }
-
-    string? GetPreviewDataUrlFromVault(VaultItem item)
-    {
-        if (item._preview == null || item._preview.Length == 0)
-            return "/icons/file-types/unknown.png";
-
-        return $"data:image/png;base64,{Convert.ToBase64String(item._preview)}";
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-    async Task OpenFileFromADS(FileMeta file)
-    {
-        if (string.IsNullOrEmpty(file?.OriginalPath) || string.IsNullOrEmpty(file.VesSeaPath))
-            return;
-
-        Directory.CreateDirectory(_tempDir);
-        string tempPath = Path.Combine(_tempDir, Path.GetFileName(file.OriginalPath));
-
-        try
-        {
-            // Вилучаємо з ADS у тимчасовий файл
-            adsDataManager.ExtractFile(file.VesSeaPath, tempPath);
-
-            // Відкриваємо його системно
-            Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Failed to open file:\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    async Task OpenFileFromVault(VaultItem item)
-    {
-        if (item == null || string.IsNullOrEmpty(item.Name))
-            return;
-
-        // Завантажуємо вміст у пам’ять
-        VaultItem fullItem = VaultManager.ReadFileContent(_selectedVaultPath, item, _vaultKey);
-        if (fullItem._content == null || fullItem._content.Length == 0)
-        {
-            MessageBox.Show("File content is empty or decryption failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
-
-        Directory.CreateDirectory(_tempDir);
-        string tempPath = Path.Combine(_tempDir, item.Name);
-
-        try
-        {
-            // Зберігаємо у Temp
-            File.WriteAllBytes(tempPath, fullItem._content);
-
-            // Відкриваємо системно
-            Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Failed to open vault item:\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-}

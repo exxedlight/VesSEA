@@ -56,6 +56,10 @@ namespace VesSEA_Lib.Managers
 
 
         #region HIDE / EXTRACT
+        /// <summary>
+        /// Hide file to ADS with adding to AdsRepo
+        /// </summary>
+        /// <returns>Log string</returns>
         public string? HideFile(string originalPath, string vesSeaPath, string prefix = "", Action<string>? log = null)
         {
 
@@ -77,10 +81,17 @@ namespace VesSEA_Lib.Managers
             log?.Invoke(result);
             return result;
         }
+
+        /// <summary>
+        /// Extracts ADS from AdsRepo WITH removing from Repo
+        /// </summary>
+        /// <returns>Log string</returns>
         public string? ExtractFile(string vesSeaPath, string targetPath, Action<string>? log = null)
         {
-            // 1. Find record
+            //  1. Find record in files
             var meta = AdsRepo.Files.FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
+
+            //  2. No file, try find in dirs
             if (meta == null)
             {
                 foreach (var dir in AdsRepo.Dirs)
@@ -104,6 +115,22 @@ namespace VesSEA_Lib.Managers
             string result = $"[OK] Extract: {vesSeaPath} ==> {targetPath}";
             log?.Invoke(result);
             return result;
+        }
+
+        /// <summary>
+        /// Raw ADS extraction (from adsPath to targerPath), without AdsRepo sync
+        /// </summary>
+        /// <param name="adsPath">Path to ADS</param>
+        /// <param name="targerPath">Path to extract (with filename)</param>
+        /// <returns>true if all done, false if error</returns>
+        public bool RawExtract(string adsPath, string targerPath)
+        {
+            try
+            {
+                AdsWorker.ExtractFile(adsPath, targerPath);
+                return true;
+            }
+            catch { return false; }
         }
 
 
@@ -172,5 +199,42 @@ namespace VesSEA_Lib.Managers
         }
         #endregion
 
+        #region OPEN / SHOW ONLY
+
+        /// <summary>
+        /// Simple copy ADS data to targetPath, without removing from AdsRepo
+        /// Used for TEMP show without full extraction
+        /// </summary>
+        /// <param name="vesSeaPath">Path to ADS</param>
+        /// <param name="targetPath">Path to target (with filename)</param>
+        /// <param name="log">Log UI element</param>
+        /// <returns>Log string</returns>
+        public string? CopyToTemp(string vesSeaPath, string targetPath, Action<string>? log = null)
+        {
+            //  1. Find record in files
+            var meta = AdsRepo.Files.FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
+            
+            //  2. No file, try find in dirs
+            if (meta == null)
+            {
+                foreach (var dir in AdsRepo.Dirs)
+                {
+                    meta = dir.Files.FirstOrDefault(f => f.VesSeaPath == vesSeaPath);
+                    if (meta != null) break;
+                }
+            }
+
+            if (meta == null)
+                throw new ArgumentException("No file in config", nameof(vesSeaPath));
+
+            // 3. Extract
+            AdsWorker.ExtractFile(vesSeaPath, targetPath);
+
+            string result = $"[OK] Extract: {vesSeaPath} ==> {targetPath}";
+            log?.Invoke(result);
+            return result;
+        }
+
+        #endregion
     }
 }

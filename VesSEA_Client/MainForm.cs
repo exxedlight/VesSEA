@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using VesSEA_Client.FormManager;
 using VesSEA_Client.FormManager.Models;
 using VesSEA_Client.Razor;
+using VesSEA_Lib;
 
 namespace VesSEA_Client
 {
@@ -34,6 +35,8 @@ namespace VesSEA_Client
             MaximizeButton.MouseLeave += NavButton_MouseLeave!;
 
             CloseButton.MouseLeave += NavButton_MouseLeave!;
+
+            ClearTempDir();
         }
 
         private bool isDragging = false;
@@ -156,7 +159,11 @@ namespace VesSEA_Client
         // --- NAVIGATION PANEL
 
         // Close button
-        private void CloseButton_Click(object sender, EventArgs e) => Application.Exit();
+        private void CloseButton_Click(object sender, EventArgs e)
+        {
+            ClearTempDir();
+            Application.Exit();
+        }
         private void CloseButton_MouseEnter(object sender, EventArgs e) => CloseButton.BackColor = Color.Red;
 
 
@@ -188,6 +195,16 @@ namespace VesSEA_Client
 
         //  --- --- ---
 
+        //  SERVICE
+        private void ClearTempDir()
+        {
+            string tempPath = AppPaths.TempDirectoryPath;
+
+            List<string> tempFiles = Directory.GetFiles(tempPath).ToList();
+
+            foreach (string file in tempFiles)
+                File.Delete(file);
+        }
 
     }
 }
